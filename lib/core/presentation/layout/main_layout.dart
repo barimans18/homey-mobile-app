@@ -17,13 +17,14 @@ import '../../../features/auth/presentation/cubit/family_cubit.dart';
 import '../../../features/auth/presentation/cubit/family_state.dart';
 import '../../../features/auth/presentation/pages/settings_page.dart';
 import '../../../features/auth/presentation/widgets/family_pairing_dialog.dart';
+import '../../../features/budget_planner/presentation/cubit/budget_planner_cubit.dart';
 import '../../../features/finance/presentation/cubit/finance_cubit.dart';
 import '../../../features/finance/presentation/pages/finance_page.dart';
 import '../../../features/finance/presentation/widgets/add_transaction_bottom_sheet.dart';
 
 /// MainLayout adaptif:
-/// - Mobile: Menggunakan Bottom Navigation Bar kustom + Center FAB
-/// - Web / Desktop / Tablet: Menggunakan Left Sidebar Navigation yang elegan & fungsional
+/// - Mobile / Tablet Compact: Bottom Navigation Bar kustom (SafeArea) + Center FAB
+/// - Desktop: Left Sidebar Navigation
 class MainLayout extends StatefulWidget {
   final int initialIndex;
 
@@ -52,14 +53,14 @@ class _MainLayoutState extends State<MainLayout> {
   }
 
   void _openAddModal(BuildContext context) {
-    String familyId = '00000000-0000-0000-0000-000000000001';
-    String userId = '6471baf6-3b32-4a9b-9ee2-6ada214e4eb2';
-
     final familyState = context.read<FamilyCubit>().state;
-    if (familyState is FamilyLoaded) {
-      if (familyState.family != null) familyId = familyState.family!.id;
-      userId = familyState.profile.id;
+    if (familyState is! FamilyLoaded || familyState.family == null) {
+      FamilyPairingDialog.show(context);
+      return;
     }
+
+    final familyId = familyState.family!.id;
+    final userId = familyState.profile.id;
 
     AddActionBottomSheet.show(
       context,
@@ -100,16 +101,16 @@ class _MainLayoutState extends State<MainLayout> {
           create: (_) => sl<FamilyCubit>()..loadFamilyData(),
         ),
         BlocProvider(
-          create: (_) => sl<FinanceCubit>()
-            ..watchFamilyTransactions('00000000-0000-0000-0000-000000000001'),
+          create: (_) => sl<FinanceCubit>(),
         ),
         BlocProvider(
-          create: (_) => sl<TaskCubit>()
-            ..watchTasks('00000000-0000-0000-0000-000000000001'),
+          create: (_) => sl<BudgetPlannerCubit>(),
         ),
         BlocProvider(
-          create: (_) => sl<MealPlanCubit>()
-            ..watchFamilyMealPlans('00000000-0000-0000-0000-000000000001'),
+          create: (_) => sl<TaskCubit>(),
+        ),
+        BlocProvider(
+          create: (_) => sl<MealPlanCubit>(),
         ),
       ],
       child: Builder(
@@ -128,35 +129,25 @@ class _MainLayoutState extends State<MainLayout> {
           return BlocListener<FamilyCubit, FamilyState>(
             listener: (context, state) {
               if (state is FamilyLoaded && state.family != null) {
-                context.read<FinanceCubit>().watchFamilyTransactions(state.family!.id);
-                context.read<TaskCubit>().watchTasks(state.family!.id);
-                context.read<MealPlanCubit>().watchFamilyMealPlans(state.family!.id);
+                final familyId = state.family!.id;
+                context.read<FinanceCubit>().watchFamilyTransactions(familyId);
+                context
+                    .read<BudgetPlannerCubit>()
+                    .watchFamilyBudget(familyId);
+                context.read<TaskCubit>().watchTasks(familyId);
+                context.read<MealPlanCubit>().watchFamilyMealPlans(familyId);
               }
             },
             child: Scaffold(
               backgroundColor: AppColors.background,
               body: ResponsiveLayout(
-                // Tampilan Mobile
-                mobile: Stack(
-                  children: [
-                    IndexedStack(
-                      index: _currentIndex,
-                      children: pages,
-                    ),
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      bottom: 0,
-                      child: _buildBottomNav(innerContext),
-                    ),
-                  ],
-                ),
-                // Tampilan Web & Desktop
+                // Mobile & Tablet: Bottom Navigation Bar
+                mobile: _buildBottomNavScaffold(innerContext, pages),
+                tablet: _buildBottomNavScaffold(innerContext, pages),
+                // Desktop: Sidebar Kiri + Konten Utama
                 desktop: Row(
                   children: [
-                    // Sidebar Kiri
                     _buildDesktopSidebar(innerContext),
-                    // Konten Utama
                     Expanded(
                       child: Container(
                         color: AppColors.background,
@@ -173,6 +164,23 @@ class _MainLayoutState extends State<MainLayout> {
           );
         },
       ),
+    );
+  }
+
+  Widget _buildBottomNavScaffold(BuildContext context, List<Widget> pages) {
+    return Stack(
+      children: [
+        IndexedStack(
+          index: _currentIndex,
+          children: pages,
+        ),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: _buildBottomNav(context),
+        ),
+      ],
     );
   }
 
@@ -200,7 +208,6 @@ class _MainLayoutState extends State<MainLayout> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SizedBox(height: 24),
-          // App Brand & Logo
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Row(
@@ -252,7 +259,6 @@ class _MainLayoutState extends State<MainLayout> {
 
           const SizedBox(height: 20),
 
-          // User & Family Status Card
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: BlocBuilder<FamilyCubit, FamilyState>(
@@ -280,11 +286,12 @@ class _MainLayoutState extends State<MainLayout> {
                     children: [
                       CircleAvatar(
                         radius: 18,
-                        backgroundColor: AppColors.accentTerracotta.withValues(alpha: 0.2),
+                        backgroundColor:
+                            AppColors.accentTerracotta.withValues(alpha: 0.2),
                         child: Text(
                           userName.isNotEmpty ? userName[0].toUpperCase() : 'H',
                           style: const TextStyle(
-                            color: AppColors.accentTerracotta,
+                            color: AppColors.terracottaDeep,
                             fontWeight: FontWeight.w800,
                             fontSize: 14,
                           ),
@@ -321,14 +328,16 @@ class _MainLayoutState extends State<MainLayout> {
                                 const SizedBox(width: 5),
                                 Expanded(
                                   child: Text(
-                                    isConnected ? '$role • Terkoneksi' : '$role • Belum Pasangan',
+                                    isConnected
+                                        ? '$role • Terkoneksi'
+                                        : '$role • Belum Pasangan',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
-                                      fontSize: 10,
+                                      fontSize: 11,
                                       fontWeight: FontWeight.w600,
                                       color: isConnected
-                                          ? AppColors.accentGreen
+                                          ? AppColors.cashText
                                           : AppColors.textMuted,
                                     ),
                                   ),
@@ -340,9 +349,13 @@ class _MainLayoutState extends State<MainLayout> {
                       ),
                       if (!isConnected)
                         IconButton(
+                          constraints: const BoxConstraints(
+                            minWidth: 44,
+                            minHeight: 44,
+                          ),
                           icon: const Icon(
                             Icons.link_rounded,
-                            color: AppColors.accentTerracotta,
+                            color: AppColors.terracottaDeep,
                             size: 18,
                           ),
                           tooltip: 'Hubungkan Pasangan',
@@ -357,38 +370,33 @@ class _MainLayoutState extends State<MainLayout> {
 
           const SizedBox(height: 16),
 
-          // Tombol "+ Tambah Cepat" Desktop
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: MouseRegion(
-              cursor: SystemMouseCursors.click,
-              child: ElevatedButton.icon(
-                onPressed: () => _openAddModal(context),
-                icon: const Icon(Icons.add_rounded, color: Colors.white, size: 20),
-                label: const Text(
-                  'Tambah Cepat',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white,
-                  ),
+            child: ElevatedButton.icon(
+              onPressed: () => _openAddModal(context),
+              icon: const Icon(Icons.add_rounded, color: Colors.white, size: 20),
+              label: const Text(
+                'Tambah Cepat',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white,
                 ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.accentTerracotta,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  elevation: 0,
-                  shadowColor: AppColors.accentTerracotta.withValues(alpha: 0.3),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.accentTerracotta,
+                minimumSize: const Size(44, 48),
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
                 ),
+                elevation: 0,
               ),
             ),
           ),
 
           const SizedBox(height: 20),
 
-          // Navigation Menu
           Expanded(
             child: ListView(
               padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -407,7 +415,7 @@ class _MainLayoutState extends State<MainLayout> {
                 const SizedBox(height: 6),
                 _buildSidebarNavItem(
                   index: 2,
-                  label: 'Buku Kas Pasutri',
+                  label: 'Keuangan & Pot',
                   icon: Icons.account_balance_wallet_rounded,
                 ),
                 const SizedBox(height: 6),
@@ -420,30 +428,29 @@ class _MainLayoutState extends State<MainLayout> {
             ),
           ),
 
-          // Footer Sidebar
           Padding(
             padding: const EdgeInsets.all(16),
             child: Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: AppColors.accentGreen.withValues(alpha: 0.12),
+                color: AppColors.cashSurface,
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: Row(
+              child: const Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.favorite_rounded,
-                    color: AppColors.accentGreen,
+                    color: AppColors.cashText,
                     size: 18,
                   ),
-                  const SizedBox(width: 8),
+                  SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       'Saling terhubung setiap hari',
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.accentGreen.withValues(alpha: 0.9),
+                        color: AppColors.cashText,
                       ),
                     ),
                   ),
@@ -456,7 +463,6 @@ class _MainLayoutState extends State<MainLayout> {
     );
   }
 
-  /// Item Navigasi Sidebar Desktop
   Widget _buildSidebarNavItem({
     required int index,
     required String label,
@@ -464,17 +470,16 @@ class _MainLayoutState extends State<MainLayout> {
   }) {
     final isSelected = _currentIndex == index;
 
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      child: Material(
-        color: isSelected
-            ? AppColors.accentTerracotta.withValues(alpha: 0.12)
-            : Colors.transparent,
+    return Material(
+      color: isSelected
+          ? AppColors.accentTerracotta.withValues(alpha: 0.12)
+          : Colors.transparent,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        onTap: () => _onTabSelected(index),
         borderRadius: BorderRadius.circular(14),
-        child: InkWell(
-          onTap: () => _onTabSelected(index),
-          borderRadius: BorderRadius.circular(14),
-          hoverColor: AppColors.accentTerracotta.withValues(alpha: 0.06),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: Row(
@@ -483,7 +488,7 @@ class _MainLayoutState extends State<MainLayout> {
                   icon,
                   size: 22,
                   color: isSelected
-                      ? AppColors.accentTerracotta
+                      ? AppColors.terracottaDeep
                       : AppColors.textMuted,
                 ),
                 const SizedBox(width: 12),
@@ -494,7 +499,7 @@ class _MainLayoutState extends State<MainLayout> {
                       fontSize: 14,
                       fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
                       color: isSelected
-                          ? AppColors.accentTerracotta
+                          ? AppColors.terracottaDeep
                           : AppColors.textPrimary,
                     ),
                   ),
@@ -504,7 +509,7 @@ class _MainLayoutState extends State<MainLayout> {
                     width: 5,
                     height: 18,
                     decoration: BoxDecoration(
-                      color: AppColors.accentTerracotta,
+                      color: AppColors.terracottaDeep,
                       borderRadius: BorderRadius.circular(4),
                     ),
                   ),
@@ -516,16 +521,17 @@ class _MainLayoutState extends State<MainLayout> {
     );
   }
 
-  /// Bottom Navigation Bar untuk Tampilan Mobile
+  /// Bottom Navigation Bar Mobile (Menghormati SafeArea & minimal 44dp tap targets)
   Widget _buildBottomNav(BuildContext context) {
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+
     return Stack(
       alignment: Alignment.topCenter,
       clipBehavior: Clip.none,
       children: [
-        // Navigation Bar Container
         Container(
-          height: 84,
-          padding: const EdgeInsets.symmetric(horizontal: 20),
+          height: 76 + bottomInset,
+          padding: EdgeInsets.fromLTRB(12, 8, 12, bottomInset),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: AppRadii.bottomSheetRadius,
@@ -544,8 +550,7 @@ class _MainLayoutState extends State<MainLayout> {
                 label: 'Agenda',
                 icon: Icons.calendar_today_rounded,
               ),
-              // Spacer untuk FAB tengah
-              const SizedBox(width: 48),
+              const SizedBox(width: 56),
               _buildBottomNavItem(
                 index: 2,
                 label: 'Keuangan',
@@ -560,33 +565,37 @@ class _MainLayoutState extends State<MainLayout> {
           ),
         ),
 
-        // FAB Menonjol di Tengah
         Positioned(
-          top: -24,
-          child: GestureDetector(
-            onTap: () => _openAddModal(context),
-            child: Container(
-              width: 60,
-              height: 60,
-              decoration: BoxDecoration(
-                color: AppColors.accentTerracotta,
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: AppColors.background,
-                  width: 4,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.accentTerracotta.withValues(alpha: 0.35),
-                    blurRadius: 18,
-                    offset: const Offset(0, 8),
+          top: -22,
+          child: Semantics(
+            button: true,
+            label: 'Tambah Cepat',
+            child: InkWell(
+              onTap: () => _openAddModal(context),
+              customBorder: const CircleBorder(),
+              child: Container(
+                width: 58,
+                height: 58,
+                decoration: BoxDecoration(
+                  color: AppColors.accentTerracotta,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: AppColors.background,
+                    width: 4,
                   ),
-                ],
-              ),
-              child: const Icon(
-                Icons.add_rounded,
-                color: Colors.white,
-                size: 32,
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.accentTerracotta.withValues(alpha: 0.32),
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
+                ),
+                child: const Icon(
+                  Icons.add_rounded,
+                  color: Colors.white,
+                  size: 30,
+                ),
               ),
             ),
           ),
@@ -601,31 +610,32 @@ class _MainLayoutState extends State<MainLayout> {
     required IconData icon,
   }) {
     final isSelected = _currentIndex == index;
-    final color = isSelected ? AppColors.accentTerracotta : AppColors.textMuted;
+    final color = isSelected ? AppColors.terracottaDeep : AppColors.textMuted;
 
-    return InkWell(
-      onTap: () => _onTabSelected(index),
-      borderRadius: BorderRadius.circular(16),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              color: color,
-              size: 22,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                color: color,
+    return Expanded(
+      child: InkWell(
+        onTap: () => _onTabSelected(index),
+        borderRadius: BorderRadius.circular(14),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, color: color, size: 22),
+              const SizedBox(height: 3),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                  color: color,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

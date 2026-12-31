@@ -45,7 +45,6 @@ app.*.map.json
 /android/app/release
 
 # FVM
-.fvm/flutter_sdk
 
 # Environment Variables & Secrets
 .env
@@ -54,3 +53,6 @@ app.*.map.json
 
 # Agents & IDE MCP Configs
 .agents/mcp_config.json
+
+# FVM Version Cache
+.fvm/

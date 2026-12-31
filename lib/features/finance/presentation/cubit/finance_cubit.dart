@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/utils/currency_format.dart';
 import '../../domain/entities/transaction_entity.dart';
 import '../../domain/repositories/finance_repository.dart';
 import 'finance_state.dart';
@@ -21,6 +22,9 @@ class FinanceCubit extends Cubit<FinanceState> {
         final currentFilter = (state is FinanceLoaded)
             ? (state as FinanceLoaded).activeFilter
             : 'all';
+        final currentPaymentFilter = (state is FinanceLoaded)
+            ? (state as FinanceLoaded).paymentMethodFilter
+            : 'all';
         final currentMonth = (state is FinanceLoaded)
             ? (state as FinanceLoaded).selectedMonth
             : DateTime(DateTime.now().year, DateTime.now().month);
@@ -28,6 +32,7 @@ class FinanceCubit extends Cubit<FinanceState> {
         emit(FinanceLoaded(
           transactions: transactions,
           activeFilter: currentFilter,
+          paymentMethodFilter: currentPaymentFilter,
           selectedMonth: currentMonth,
         ));
       },
@@ -44,6 +49,15 @@ class FinanceCubit extends Cubit<FinanceState> {
     }
   }
 
+  /// Ubah filter metode bayar ('all', 'cash', 'cashless')
+  void setPaymentMethodFilter(String paymentMethod) {
+    if (state is FinanceLoaded) {
+      emit(
+        (state as FinanceLoaded).copyWith(paymentMethodFilter: paymentMethod),
+      );
+    }
+  }
+
   /// Pilih bulan tertentu untuk filter buku kas
   void setMonth(DateTime month) {
     if (state is FinanceLoaded) {
@@ -57,10 +71,8 @@ class FinanceCubit extends Cubit<FinanceState> {
   void changeMonth(int offset) {
     if (state is FinanceLoaded) {
       final current = (state as FinanceLoaded).selectedMonth;
-      final newYear = current.year + ((current.month + offset - 1) ~/ 12);
-      final newMonth = ((current.month + offset - 1) % 12) + 1;
       emit((state as FinanceLoaded).copyWith(
-        selectedMonth: DateTime(newYear, newMonth),
+        selectedMonth: HomeyFormatters.addMonths(current, offset),
       ));
     }
   }

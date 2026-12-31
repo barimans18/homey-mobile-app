@@ -1,5 +1,4 @@
 import 'package:get_it/get_it.dart';
-
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/session_storage_service.dart';
@@ -8,6 +7,11 @@ import '../../features/auth/data/datasources/family_remote_data_source.dart';
 import '../../features/auth/data/repositories/family_repository_impl.dart';
 import '../../features/auth/domain/repositories/family_repository.dart';
 import '../../features/auth/presentation/cubit/family_cubit.dart';
+import '../../features/budget_planner/data/datasources/budget_planner_local_data_source.dart';
+import '../../features/budget_planner/data/datasources/budget_planner_remote_data_source.dart';
+import '../../features/budget_planner/data/repositories/budget_planner_repository_impl.dart';
+import '../../features/budget_planner/domain/repositories/budget_planner_repository.dart';
+import '../../features/budget_planner/presentation/cubit/budget_planner_cubit.dart';
 import '../../features/finance/data/datasources/finance_remote_data_source.dart';
 import '../../features/finance/data/repositories/finance_repository_impl.dart';
 import '../../features/finance/domain/repositories/finance_repository.dart';
@@ -62,19 +66,33 @@ Future<void> initDependencies() async {
   );
 
   // ----------------------------------------------------
+  // Feature: Household Budget Planner (Real-time + Offline-First)
+  // ----------------------------------------------------
+  sl.registerLazySingleton<BudgetPlannerLocalDataSource>(
+    () => BudgetPlannerLocalDataSourceImpl(prefs: sl()),
+  );
+  sl.registerLazySingleton<BudgetPlannerRemoteDataSource>(
+    () => BudgetPlannerRemoteDataSourceImpl(),
+  );
+  sl.registerLazySingleton<BudgetPlannerRepository>(
+    () => BudgetPlannerRepositoryImpl(
+      remoteDataSource: sl(),
+      localDataSource: sl(),
+    ),
+  );
+  sl.registerFactory(
+    () => BudgetPlannerCubit(repository: sl()),
+  );
+
+  // ----------------------------------------------------
   // Feature: Todo / Agenda (Real-time)
   // ----------------------------------------------------
-  // Data Source
   sl.registerLazySingleton<TaskRemoteDataSource>(
     () => TaskRemoteDataSourceImpl(),
   );
-
-  // Repository
   sl.registerLazySingleton<TaskRepository>(
     () => TaskRepositoryImpl(remoteDataSource: sl()),
   );
-
-  // Cubit
   sl.registerFactory(
     () => TaskCubit(taskRepository: sl()),
   );

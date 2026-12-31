@@ -11,6 +11,8 @@ class TransactionModel extends TransactionEntity {
     required super.category,
     required super.title,
     super.notes,
+    super.paymentMethod = 'cashless',
+    super.pocketId,
     required super.transactionDate,
     required super.createdAt,
   });
@@ -27,6 +29,8 @@ class TransactionModel extends TransactionEntity {
       category: json['category'] as String? ?? 'Umum',
       title: json['title'] as String,
       notes: json['notes'] as String?,
+      paymentMethod: json['payment_method'] as String? ?? 'cashless',
+      pocketId: json['pocket_id'] as String?,
       transactionDate: json['transaction_date'] != null
           ? DateTime.tryParse(json['transaction_date'] as String) ?? DateTime.now()
           : DateTime.now(),
@@ -45,6 +49,8 @@ class TransactionModel extends TransactionEntity {
       'amount': amount,
       'category': category,
       'title': title,
+      'payment_method': paymentMethod,
+      if (pocketId != null && pocketId!.isNotEmpty) 'pocket_id': pocketId,
       if (notes != null && notes!.isNotEmpty) 'notes': notes,
       'transaction_date':
           '${transactionDate.year.toString().padLeft(4, '0')}-${transactionDate.month.toString().padLeft(2, '0')}-${transactionDate.day.toString().padLeft(2, '0')}',
@@ -61,6 +67,8 @@ class TransactionModel extends TransactionEntity {
       category: entity.category,
       title: entity.title,
       notes: entity.notes,
+      paymentMethod: entity.paymentMethod,
+      pocketId: entity.pocketId,
       transactionDate: entity.transactionDate,
       createdAt: entity.createdAt,
     );

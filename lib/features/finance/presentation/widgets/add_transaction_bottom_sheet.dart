@@ -5,7 +5,12 @@ import 'package:uuid/uuid.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_radii.dart';
 import '../../../../core/presentation/responsive/adaptive_dialog.dart';
+import '../../../../core/presentation/widgets/payment_method_segmented_control.dart';
 import '../../../../core/presentation/widgets/primary_button.dart';
+import '../../../../core/utils/currency_format.dart';
+import '../../../budget_planner/domain/entities/pocket_entity.dart';
+import '../../../budget_planner/presentation/cubit/budget_planner_cubit.dart';
+import '../../../budget_planner/presentation/cubit/budget_planner_state.dart';
 import '../../domain/entities/transaction_entity.dart';
 import '../cubit/finance_cubit.dart';
 
@@ -25,11 +30,21 @@ class AddTransactionBottomSheet extends StatefulWidget {
     required String userId,
   }) {
     final financeCubit = context.read<FinanceCubit>();
+    BudgetPlannerCubit? budgetCubit;
+    try {
+      budgetCubit = context.read<BudgetPlannerCubit>();
+    } catch (_) {
+      budgetCubit = null;
+    }
+
     return AdaptiveModal.show(
       context: context,
       maxWidth: 540,
-      builder: (_) => BlocProvider.value(
-        value: financeCubit,
+      builder: (_) => MultiBlocProvider(
+        providers: [
+          BlocProvider.value(value: financeCubit),
+          if (budgetCubit != null) BlocProvider.value(value: budgetCubit),
+        ],
         child: AddTransactionBottomSheet(
           familyId: familyId,
           userId: userId,
@@ -49,7 +64,9 @@ class _AddTransactionBottomSheetState extends State<AddTransactionBottomSheet> {
   final _notesController = TextEditingController();
 
   String _type = 'expense'; // 'expense' atau 'income'
+  String _paymentMethod = 'cashless'; // 'cash' atau 'cashless'
   String _selectedCategory = 'Dapur & Makanan';
+  String? _selectedPocketId;
   bool _isLoading = false;
 
   final List<String> _expenseCategories = [
@@ -85,6 +102,9 @@ class _AddTransactionBottomSheetState extends State<AddTransactionBottomSheet> {
       _selectedCategory = newType == 'expense'
           ? _expenseCategories.first
           : _incomeCategories.first;
+      if (newType == 'income') {
+        _selectedPocketId = null;
+      }
     });
   }
 
@@ -123,6 +143,8 @@ class _AddTransactionBottomSheetState extends State<AddTransactionBottomSheet> {
       amount: amount,
       category: _selectedCategory,
       title: title,
+      paymentMethod: _paymentMethod,
+      pocketId: _type == 'expense' ? _selectedPocketId : null,
       notes: _notesController.text.trim().isEmpty
           ? null
           : _notesController.text.trim(),
@@ -151,12 +173,20 @@ class _AddTransactionBottomSheetState extends State<AddTransactionBottomSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
     final currentCategories =
         _type == 'expense' ? _expenseCategories : _incomeCategories;
 
+    List<PocketEntity> availablePockets = const [];
+    try {
+      final budgetState = context.watch<BudgetPlannerCubit>().state;
+      if (budgetState is BudgetPlannerLoaded) {
+        availablePockets = budgetState.monthPockets;
+      }
+    } catch (_) {}
+
     return Container(
-      padding: EdgeInsets.fromLTRB(24, 20, 24, bottomInset + 24),
+      padding: EdgeInsets.fromLTRB(20, 16, 20, bottomInset + 24),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: AppRadii.bottomSheetRadius,
@@ -166,7 +196,6 @@ class _AddTransactionBottomSheetState extends State<AddTransactionBottomSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Handle bar
             Center(
               child: Container(
                 width: 44,
@@ -177,9 +206,8 @@ class _AddTransactionBottomSheetState extends State<AddTransactionBottomSheet> {
                 ),
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
 
-            // Header Title
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -191,19 +219,22 @@ class _AddTransactionBottomSheetState extends State<AddTransactionBottomSheet> {
                       ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close_rounded, color: AppColors.textMuted),
+                  constraints:
+                      const BoxConstraints(minWidth: 44, minHeight: 44),
+                  icon: const Icon(Icons.close_rounded,
+                      color: AppColors.textMuted),
                   onPressed: () => Navigator.pop(context),
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
 
             // Type Segmented Toggle
             Container(
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
-                color: AppColors.background,
-                borderRadius: BorderRadius.circular(16),
+                color: AppColors.segmentedTrack,
+                borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: AppColors.border),
               ),
               child: Row(
@@ -212,7 +243,7 @@ class _AddTransactionBottomSheetState extends State<AddTransactionBottomSheet> {
                     child: _buildTypeButton(
                       label: 'Pengeluaran',
                       typeValue: 'expense',
-                      color: AppColors.accentTerracotta,
+                      color: AppColors.terracottaDeep,
                       icon: Icons.arrow_upward_rounded,
                     ),
                   ),
@@ -220,31 +251,50 @@ class _AddTransactionBottomSheetState extends State<AddTransactionBottomSheet> {
                     child: _buildTypeButton(
                       label: 'Pemasukan',
                       typeValue: 'income',
-                      color: AppColors.accentGreen,
+                      color: AppColors.cashText,
                       icon: Icons.arrow_downward_rounded,
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 14),
+
+            // Metode Bayar: Tunai vs Cashless
+            const Text(
+              'Metode Bayar',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 6),
+            PaymentMethodSegmentedControl(
+              selectedValue: _paymentMethod,
+              onChanged: (val) => setState(() => _paymentMethod = val),
+            ),
+            const SizedBox(height: 16),
 
             // Nominal Input
-            Text(
+            const Text(
               'Nominal (Rp)',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w700,
-                  ),
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
             TextField(
               controller: _amountController,
               keyboardType: TextInputType.number,
-              style: const TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary,
+              style: HomeyFormatters.tabular(
+                const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.textPrimary,
+                ),
               ),
               decoration: const InputDecoration(
                 prefixText: 'Rp ',
@@ -256,17 +306,18 @@ class _AddTransactionBottomSheetState extends State<AddTransactionBottomSheet> {
                 hintText: '0',
               ),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 14),
 
             // Judul Transaksi
-            Text(
+            const Text(
               'Judul Transaksi',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w700,
-                  ),
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
             TextField(
               controller: _titleController,
               decoration: InputDecoration(
@@ -279,17 +330,69 @@ class _AddTransactionBottomSheetState extends State<AddTransactionBottomSheet> {
                 ),
               ),
             ),
-            const SizedBox(height: 18),
+
+            // Pilih Pot Anggaran (Opsional untuk Pengeluaran)
+            if (_type == 'expense' && availablePockets.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              const Text(
+                'Hubungkan ke Pot Anggaran (Opsional)',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  ChoiceChip(
+                    label: const Text('Tanpa Pot'),
+                    selected: _selectedPocketId == null,
+                    onSelected: (v) {
+                      if (v) setState(() => _selectedPocketId = null);
+                    },
+                  ),
+                  ...availablePockets.map((pocket) {
+                    final selected = _selectedPocketId == pocket.id;
+                    return ChoiceChip(
+                      label: Text(pocket.name),
+                      selected: selected,
+                      selectedColor: AppColors.cashSurface,
+                      labelStyle: TextStyle(
+                        fontSize: 12,
+                        fontWeight:
+                            selected ? FontWeight.w800 : FontWeight.w600,
+                        color: selected
+                            ? AppColors.cashText
+                            : AppColors.textPrimary,
+                      ),
+                      onSelected: (v) {
+                        if (v) {
+                          setState(() {
+                            _selectedPocketId = pocket.id;
+                            _paymentMethod = pocket.paymentMethod.dbValue;
+                          });
+                        }
+                      },
+                    );
+                  }),
+                ],
+              ),
+            ],
+            const SizedBox(height: 14),
 
             // Kategori Chips
-            Text(
+            const Text(
               'Kategori',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w700,
-                  ),
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -299,27 +402,27 @@ class _AddTransactionBottomSheetState extends State<AddTransactionBottomSheet> {
                   label: Text(cat),
                   selected: isSelected,
                   selectedColor: _type == 'expense'
-                      ? AppColors.accentTerracotta.withValues(alpha: 0.18)
-                      : AppColors.accentGreen.withValues(alpha: 0.18),
+                      ? AppColors.accentTerracotta.withValues(alpha: 0.16)
+                      : AppColors.cashSurface,
                   backgroundColor: AppColors.background,
                   labelStyle: TextStyle(
                     fontSize: 12,
                     fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                     color: isSelected
                         ? (_type == 'expense'
-                            ? AppColors.accentTerracotta
-                            : AppColors.accentGreen)
+                            ? AppColors.terracottaDeep
+                            : AppColors.cashText)
                         : AppColors.textPrimary,
                   ),
                   side: BorderSide(
                     color: isSelected
                         ? (_type == 'expense'
-                            ? AppColors.accentTerracotta
-                            : AppColors.accentGreen)
+                            ? AppColors.terracottaDeep
+                            : AppColors.cashText)
                         : AppColors.border,
                   ),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(12),
                   ),
                   onSelected: (val) {
                     if (val) setState(() => _selectedCategory = cat);
@@ -327,17 +430,18 @@ class _AddTransactionBottomSheetState extends State<AddTransactionBottomSheet> {
                 );
               }).toList(),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 14),
 
             // Catatan Opsional
-            Text(
+            const Text(
               'Catatan Tambahan (Opsional)',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w700,
-                  ),
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
             TextField(
               controller: _notesController,
               maxLines: 2,
@@ -345,9 +449,8 @@ class _AddTransactionBottomSheetState extends State<AddTransactionBottomSheet> {
                 hintText: 'Tulis keterangan tambahan...',
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
 
-            // Submit Button
             PrimaryButton(
               text: 'Simpan ke Kas Bersama',
               isLoading: _isLoading,
@@ -368,13 +471,15 @@ class _AddTransactionBottomSheetState extends State<AddTransactionBottomSheet> {
   }) {
     final isSelected = _type == typeValue;
 
-    return GestureDetector(
+    return InkWell(
       onTap: () => _onTypeChanged(typeValue),
+      borderRadius: BorderRadius.circular(10),
       child: Container(
+        constraints: const BoxConstraints(minHeight: 44),
         padding: const EdgeInsets.symmetric(vertical: 10),
         decoration: BoxDecoration(
           color: isSelected ? color : Colors.transparent,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(10),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,

@@ -3,6 +3,8 @@ import 'package:intl/intl.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_radii.dart';
+import '../../../../core/presentation/widgets/payment_method_segmented_control.dart';
+import '../../../../core/utils/currency_format.dart';
 import '../../domain/entities/transaction_entity.dart';
 
 class TransactionCard extends StatelessWidget {
@@ -40,27 +42,25 @@ class TransactionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final currencyFormatter = NumberFormat.currency(
-      locale: 'id_ID',
-      symbol: 'Rp ',
-      decimalDigits: 0,
-    );
-
     final isExpense = transaction.isExpense;
     final amountPrefix = isExpense ? '-' : '+';
-    final amountColor = isExpense ? AppColors.accentTerracotta : AppColors.accentGreen;
-    final iconColor = isExpense ? AppColors.accentTerracotta : AppColors.accentGreen;
+    final amountColor =
+        isExpense ? AppColors.terracottaDeep : AppColors.cashText;
+    final iconBg = isExpense
+        ? AppColors.accentTerracotta.withValues(alpha: 0.14)
+        : AppColors.cashSurface;
 
     String dateText;
     try {
-      dateText = DateFormat('d MMM yyyy', 'id_ID').format(transaction.transactionDate);
+      dateText =
+          DateFormat('d MMM yyyy', 'id_ID').format(transaction.transactionDate);
     } catch (_) {
       dateText = DateFormat('d MMM yyyy').format(transaction.transactionDate);
     }
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(14, 14, 8, 14),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: AppRadii.cardRadius,
@@ -68,108 +68,99 @@ class TransactionCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          // Icon Container
           Container(
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: iconColor.withValues(alpha: 0.12),
+              color: iconBg,
               borderRadius: BorderRadius.circular(14),
             ),
             child: Icon(
               _getCategoryIcon(transaction.category),
-              color: iconColor,
+              color: amountColor,
               size: 22,
             ),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 12),
 
-          // Detail
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   transaction.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                     color: AppColors.textPrimary,
                   ),
                 ),
-                const SizedBox(height: 3),
-                Row(
+                const SizedBox(height: 4),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Flexible(
-                      child: Text(
-                        transaction.category,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textMuted,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                    PaymentMethodBadge(
+                      paymentMethod: transaction.paymentMethod,
                     ),
-                    const SizedBox(width: 4),
-                    const Text('•', style: TextStyle(color: AppColors.textMuted, fontSize: 10)),
-                    const SizedBox(width: 4),
-                    Flexible(
-                      child: Text(
-                        dateText,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.textMuted,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                    Text(
+                      '${transaction.category} • $dateText',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textMuted,
                       ),
                     ),
                   ],
                 ),
-                if (transaction.notes != null && transaction.notes!.isNotEmpty) ...[
+                if (transaction.notes != null &&
+                    transaction.notes!.isNotEmpty) ...[
                   const SizedBox(height: 4),
                   Text(
                     transaction.notes!,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontSize: 11,
                       fontStyle: FontStyle.italic,
-                      color: AppColors.textMuted.withValues(alpha: 0.8),
+                      color: AppColors.textMuted,
                     ),
                   ),
                 ],
               ],
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 6),
 
-          // Amount & Delete
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                '$amountPrefix${currencyFormatter.format(transaction.amount)}',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
-                  color: amountColor,
+                '$amountPrefix${HomeyFormatters.rupiah(transaction.amount)}',
+                style: HomeyFormatters.tabular(
+                  TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: amountColor,
+                  ),
                 ),
               ),
               if (onDelete != null)
-                GestureDetector(
-                  onTap: onDelete,
-                  child: const Padding(
-                    padding: EdgeInsets.only(top: 4),
-                    child: Icon(
-                      Icons.delete_outline_rounded,
-                      size: 16,
-                      color: AppColors.textMuted,
-                    ),
+                IconButton(
+                  constraints: const BoxConstraints(
+                    minWidth: 44,
+                    minHeight: 44,
                   ),
+                  tooltip: 'Hapus Transaksi',
+                  icon: const Icon(
+                    Icons.delete_outline_rounded,
+                    size: 18,
+                    color: AppColors.textMuted,
+                  ),
+                  onPressed: onDelete,
                 ),
             ],
           ),

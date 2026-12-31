@@ -19,11 +19,13 @@ class FinanceLoading extends FinanceState {
 class FinanceLoaded extends FinanceState {
   final List<TransactionEntity> transactions;
   final String activeFilter; // 'all', 'expense', 'income'
+  final String paymentMethodFilter; // 'all', 'cash', 'cashless'
   final DateTime selectedMonth;
 
   FinanceLoaded({
     required this.transactions,
     this.activeFilter = 'all',
+    this.paymentMethodFilter = 'all',
     DateTime? selectedMonth,
   }) : selectedMonth = selectedMonth ??
             DateTime(DateTime.now().year, DateTime.now().month);
@@ -44,6 +46,16 @@ class FinanceLoaded extends FinanceState {
       .where((t) => t.isExpense)
       .fold(0.0, (sum, item) => sum + item.amount);
 
+  /// Total pengeluaran tunai bulan ini
+  double get totalCashExpense => monthTransactions
+      .where((t) => t.isExpense && t.isCash)
+      .fold(0.0, (sum, item) => sum + item.amount);
+
+  /// Total pengeluaran cashless bulan ini
+  double get totalCashlessExpense => monthTransactions
+      .where((t) => t.isExpense && t.isCashless)
+      .fold(0.0, (sum, item) => sum + item.amount);
+
   /// Sisa saldo kas pada bulan yang dipilih
   double get balance => totalIncome - totalExpense;
 
@@ -56,14 +68,15 @@ class FinanceLoaded extends FinanceState {
     return result;
   }
 
-  /// Transaksi terfilter sesuai kategori dan bulan yang dipilih
+  /// Transaksi terfilter sesuai tipe, metode bayar, dan bulan yang dipilih
   List<TransactionEntity> get filteredTransactions {
-    if (activeFilter == 'expense') {
-      return monthTransactions.where((t) => t.isExpense).toList();
-    } else if (activeFilter == 'income') {
-      return monthTransactions.where((t) => t.isIncome).toList();
-    }
-    return monthTransactions;
+    return monthTransactions.where((t) {
+      if (activeFilter == 'expense' && !t.isExpense) return false;
+      if (activeFilter == 'income' && !t.isIncome) return false;
+      if (paymentMethodFilter == 'cash' && !t.isCash) return false;
+      if (paymentMethodFilter == 'cashless' && !t.isCashless) return false;
+      return true;
+    }).toList();
   }
 
   /// Menandakan apakah bulan yang dipilih adalah bulan sekarang
@@ -75,17 +88,24 @@ class FinanceLoaded extends FinanceState {
   FinanceLoaded copyWith({
     List<TransactionEntity>? transactions,
     String? activeFilter,
+    String? paymentMethodFilter,
     DateTime? selectedMonth,
   }) {
     return FinanceLoaded(
       transactions: transactions ?? this.transactions,
       activeFilter: activeFilter ?? this.activeFilter,
+      paymentMethodFilter: paymentMethodFilter ?? this.paymentMethodFilter,
       selectedMonth: selectedMonth ?? this.selectedMonth,
     );
   }
 
   @override
-  List<Object?> get props => [transactions, activeFilter, selectedMonth];
+  List<Object?> get props => [
+        transactions,
+        activeFilter,
+        paymentMethodFilter,
+        selectedMonth,
+      ];
 }
 
 class FinanceError extends FinanceState {

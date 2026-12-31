@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 
-/// Breakpoints standar untuk Homey Web & Mobile
+/// Breakpoints standar 3-state untuk Homey (Compact / Medium / Expanded)
+/// Selaras dengan docs/design_system.md Bagian 5
 class ResponsiveBreakpoints {
   ResponsiveBreakpoints._();
 
-  static const double mobileMax = 767.0;
-  static const double tabletMin = 768.0;
+  static const double mobileMax = 639.0;
+  static const double tabletMin = 640.0;
   static const double tabletMax = 1023.0;
   static const double desktopMin = 1024.0;
   static const double maxContentWidth = 1240.0;
@@ -13,8 +14,8 @@ class ResponsiveBreakpoints {
 
 /// Helper extension untuk BuildContext
 extension ResponsiveExtension on BuildContext {
-  double get screenWidth => MediaQuery.of(this).size.width;
-  double get screenHeight => MediaQuery.of(this).size.height;
+  double get screenWidth => MediaQuery.sizeOf(this).width;
+  double get screenHeight => MediaQuery.sizeOf(this).height;
 
   bool get isMobile => screenWidth < ResponsiveBreakpoints.tabletMin;
   bool get isTablet =>
@@ -24,7 +25,7 @@ extension ResponsiveExtension on BuildContext {
   bool get isWideScreen => screenWidth >= ResponsiveBreakpoints.tabletMin;
 }
 
-/// Widget untuk merender widget berbeda berdasarkan ukuran layar
+/// Widget untuk merender tata letak berbeda pada 3 rentang layar
 class ResponsiveLayout extends StatelessWidget {
   final Widget mobile;
   final Widget? tablet;

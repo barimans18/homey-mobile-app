@@ -1,146 +1,204 @@
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_radii.dart';
+import '../../../../core/utils/currency_format.dart';
 
-/// Card Ringkasan Finansial di Beranda sesuai prototipe HTML & design_system.md
+/// Card Ringkasan Finansial di Beranda (Daily Safe-to-Spend / Warning Defisit + Tarik Tunai vs Cashless)
 class BudgetHighlightCard extends StatelessWidget {
-  final String remainingBudget;
+  final String primaryLabel;
+  final String primaryValue;
   final String todayExpense;
+  final String? cashWithdrawalLabel;
+  final String? cashlessLabel;
+  final String? paydayProgressLabel;
+  final bool isDeficit;
   final VoidCallback onDetailPressed;
 
   const BudgetHighlightCard({
     super.key,
-    this.remainingBudget = 'Rp 4.250.000',
-    this.todayExpense = 'Rp 165.000',
+    this.primaryLabel = 'Jatah Makan & Jajan / Hari',
+    required this.primaryValue,
+    required this.todayExpense,
+    this.cashWithdrawalLabel,
+    this.cashlessLabel,
+    this.paydayProgressLabel,
+    this.isDeficit = false,
     required this.onDetailPressed,
   });
 
   @override
   Widget build(BuildContext context) {
+    final bgColor =
+        isDeficit ? AppColors.deficitSurface : AppColors.accentTerracotta;
+    final fgColor = isDeficit ? AppColors.deficitText : Colors.white;
+    final mutedFgColor = isDeficit
+        ? AppColors.deficitText.withValues(alpha: 0.85)
+        : Colors.white.withValues(alpha: 0.9);
+    final innerSurface = isDeficit
+        ? AppColors.error.withValues(alpha: 0.1)
+        : Colors.white.withValues(alpha: 0.18);
+
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: AppColors.accentTerracotta,
-        borderRadius: BorderRadius.circular(28),
+        color: bgColor,
+        borderRadius: BorderRadius.circular(24),
+        border: isDeficit
+            ? Border.all(color: AppColors.error, width: 1.5)
+            : null,
         boxShadow: [
           BoxShadow(
-            color: AppColors.accentTerracotta.withValues(alpha: 0.32),
-            blurRadius: 30,
+            color: (isDeficit ? AppColors.error : AppColors.accentTerracotta)
+                .withValues(alpha: 0.24),
+            blurRadius: 28,
             offset: const Offset(0, 10),
           ),
         ],
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(28),
-        child: Stack(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Lingkaran dekoratif kanan atas
-            Positioned(
-              right: -24,
-              top: -24,
-              child: Container(
-                width: 96,
-                height: 96,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white.withValues(alpha: 0.1),
-                ),
-              ),
-            ),
-            // Lingkaran dekoratif kanan bawah
-            Positioned(
-              right: 48,
-              bottom: -32,
-              child: Container(
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white.withValues(alpha: 0.1),
-                ),
-              ),
-            ),
-
-            // Konten Card
-            Padding(
-              padding: const EdgeInsets.all(22),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Sisa Budget Bulan Ini',
+            Row(
+              children: [
+                if (isDeficit) ...[
+                  const Icon(
+                    Icons.warning_amber_rounded,
+                    color: AppColors.deficitText,
+                    size: 18,
+                  ),
+                  const SizedBox(width: 6),
+                ],
+                Expanded(
+                  child: Text(
+                    primaryLabel,
                     style: TextStyle(
                       fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white.withValues(alpha: 0.9),
+                      fontWeight: FontWeight.w700,
+                      color: mutedFgColor,
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    remainingBudget,
-                    style: const TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
-                      letterSpacing: -0.5,
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-
-                  // Sub-container Pengeluaran Hari Ini & Tombol Detail
+                ),
+                if (paydayProgressLabel != null)
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.2),
-                      borderRadius: AppRadii.cardRadius,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
                     ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Pengeluaran Hari Ini',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: Colors.white.withValues(alpha: 0.9),
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              todayExpense,
-                              style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w800,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ],
+                    decoration: BoxDecoration(
+                      color: innerSurface,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      paydayProgressLabel!,
+                      style: HomeyFormatters.tabular(
+                        TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          color: fgColor,
                         ),
-                        ElevatedButton(
-                          onPressed: onDetailPressed,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            foregroundColor: AppColors.accentTerracotta,
-                            elevation: 0,
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                            minimumSize: Size.zero,
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                primaryValue,
+                style: HomeyFormatters.tabular(
+                  TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w800,
+                    color: fgColor,
+                    letterSpacing: -0.5,
+                  ),
+                ),
+              ),
+            ),
+
+            if (cashWithdrawalLabel != null && cashlessLabel != null) ...[
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  _miniPill(
+                    icon: Icons.payments_outlined,
+                    text: 'Tunai $cashWithdrawalLabel',
+                    bg: innerSurface,
+                    fg: fgColor,
+                  ),
+                  _miniPill(
+                    icon: Icons.account_balance_outlined,
+                    text: 'Cashless $cashlessLabel',
+                    bg: innerSurface,
+                    fg: fgColor,
+                  ),
+                ],
+              ),
+            ],
+            const SizedBox(height: 16),
+
+            // Sub-container Pengeluaran Hari Ini & Tombol Detail (44dp height)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: innerSurface,
+                borderRadius: AppRadii.cardRadius,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Pengeluaran Hari Ini',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: mutedFgColor,
                           ),
-                          child: const Text(
-                            'Detail',
-                            style: TextStyle(
-                              fontSize: 12,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          todayExpense,
+                          style: HomeyFormatters.tabular(
+                            TextStyle(
+                              fontSize: 15,
                               fontWeight: FontWeight.w800,
+                              color: fgColor,
                             ),
                           ),
                         ),
                       ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  ElevatedButton(
+                    onPressed: onDetailPressed,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor:
+                          isDeficit ? AppColors.deficitText : Colors.white,
+                      foregroundColor:
+                          isDeficit ? Colors.white : AppColors.terracottaDeep,
+                      elevation: 0,
+                      minimumSize: const Size(44, 44),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: Text(
+                      isDeficit ? 'Evaluasi' : 'Kelola',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
                 ],
@@ -148,6 +206,38 @@ class BudgetHighlightCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _miniPill({
+    required IconData icon,
+    required String text,
+    required Color bg,
+    required Color fg,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 13, color: fg),
+          const SizedBox(width: 5),
+          Text(
+            text,
+            style: HomeyFormatters.tabular(
+              TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: fg,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

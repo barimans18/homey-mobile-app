@@ -10,6 +10,8 @@ class TransactionEntity extends Equatable {
   final String category;
   final String title;
   final String? notes;
+  final String paymentMethod; // 'cash' atau 'cashless'
+  final String? pocketId;
   final DateTime transactionDate;
   final DateTime createdAt;
 
@@ -22,12 +24,16 @@ class TransactionEntity extends Equatable {
     required this.category,
     required this.title,
     this.notes,
+    this.paymentMethod = 'cashless',
+    this.pocketId,
     required this.transactionDate,
     required this.createdAt,
   });
 
   bool get isExpense => type == 'expense';
   bool get isIncome => type == 'income';
+  bool get isCash => paymentMethod == 'cash';
+  bool get isCashless => paymentMethod == 'cashless';
 
   TransactionEntity copyWith({
     String? id,
@@ -38,6 +44,9 @@ class TransactionEntity extends Equatable {
     String? category,
     String? title,
     String? notes,
+    String? paymentMethod,
+    String? pocketId,
+    bool clearPocketId = false,
     DateTime? transactionDate,
     DateTime? createdAt,
   }) {
@@ -50,6 +59,8 @@ class TransactionEntity extends Equatable {
       category: category ?? this.category,
       title: title ?? this.title,
       notes: notes ?? this.notes,
+      paymentMethod: paymentMethod ?? this.paymentMethod,
+      pocketId: clearPocketId ? null : (pocketId ?? this.pocketId),
       transactionDate: transactionDate ?? this.transactionDate,
       createdAt: createdAt ?? this.createdAt,
     );
@@ -65,6 +76,8 @@ class TransactionEntity extends Equatable {
         category,
         title,
         notes,
+        paymentMethod,
+        pocketId,
         transactionDate,
         createdAt,
       ];
