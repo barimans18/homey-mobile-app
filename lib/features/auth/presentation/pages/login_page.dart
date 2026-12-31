@@ -251,19 +251,30 @@ class _LoginPageState extends State<LoginPage> {
                           onTap: () => setState(() => _selectedFamilyTab = 0),
                           child: AnimatedContainer(
                             duration: const Duration(milliseconds: 200),
-                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            constraints: const BoxConstraints(minHeight: 44),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 10,
+                            ),
                             decoration: BoxDecoration(
-                              color: _selectedFamilyTab == 0 ? AppColors.accentTerracotta : Colors.transparent,
+                              color: _selectedFamilyTab == 0
+                                  ? AppColors.accentTerracotta
+                                  : Colors.transparent,
                               borderRadius: AppRadii.buttonRadius,
-                              boxShadow: _selectedFamilyTab == 0 ? AppShadows.soft : null,
+                              boxShadow:
+                                  _selectedFamilyTab == 0 ? AppShadows.soft : null,
                             ),
                             alignment: Alignment.center,
                             child: Text(
-                              '🏡 Buat Rumah Baru',
+                              'Buat Rumah Baru',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
-                                color: _selectedFamilyTab == 0 ? Colors.white : AppColors.textMuted,
+                                color: _selectedFamilyTab == 0
+                                    ? Colors.white
+                                    : AppColors.textMuted,
                               ),
                             ),
                           ),
@@ -274,19 +285,30 @@ class _LoginPageState extends State<LoginPage> {
                           onTap: () => setState(() => _selectedFamilyTab = 1),
                           child: AnimatedContainer(
                             duration: const Duration(milliseconds: 200),
-                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            constraints: const BoxConstraints(minHeight: 44),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 10,
+                            ),
                             decoration: BoxDecoration(
-                              color: _selectedFamilyTab == 1 ? AppColors.accentTerracotta : Colors.transparent,
+                              color: _selectedFamilyTab == 1
+                                  ? AppColors.accentTerracotta
+                                  : Colors.transparent,
                               borderRadius: AppRadii.buttonRadius,
-                              boxShadow: _selectedFamilyTab == 1 ? AppShadows.soft : null,
+                              boxShadow:
+                                  _selectedFamilyTab == 1 ? AppShadows.soft : null,
                             ),
                             alignment: Alignment.center,
                             child: Text(
-                              '🔗 Gabung Pasangan',
+                              'Gabung Pasangan',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
-                                color: _selectedFamilyTab == 1 ? Colors.white : AppColors.textMuted,
+                                color: _selectedFamilyTab == 1
+                                    ? Colors.white
+                                    : AppColors.textMuted,
                               ),
                             ),
                           ),
@@ -477,10 +499,12 @@ class _LoginPageState extends State<LoginPage> {
 
                     return PrimaryButton(
                       text: _selectedFamilyTab == 0
-                          ? 'Mulai & Buat Rumah Kami 🚀'
-                          : 'Hubungkan ke Pasangan & Masuk 🔗',
+                          ? 'Mulai & Buat Rumah'
+                          : 'Hubungkan & Masuk',
                       isLoading: isLoading,
-                      icon: _selectedFamilyTab == 0 ? Icons.cottage_rounded : Icons.link_rounded,
+                      icon: _selectedFamilyTab == 0
+                          ? Icons.cottage_rounded
+                          : Icons.link_rounded,
                       onPressed: () => _submitOnboarding(selectedRole),
                     );
                   },
@@ -512,7 +536,8 @@ class _LoginPageState extends State<LoginPage> {
                       if (context.mounted) context.go('/home');
                     },
                     child: const Text(
-                      'Sudah terhubung sebelumnya? Masuk ke Rumah →',
+                      'Sudah terhubung sebelumnya? Masuk ke Rumah',
+                      textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,

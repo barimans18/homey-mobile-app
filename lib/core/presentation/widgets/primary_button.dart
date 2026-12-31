@@ -26,7 +26,7 @@ class PrimaryButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      height: 56,
+      constraints: const BoxConstraints(minHeight: 52),
       decoration: BoxDecoration(
         borderRadius: AppRadii.buttonRadius,
         boxShadow: onPressed != null && !isLoading ? AppShadows.soft : [],
@@ -37,6 +37,8 @@ class PrimaryButton extends StatelessWidget {
           backgroundColor: backgroundColor,
           foregroundColor: textColor,
           disabledBackgroundColor: backgroundColor.withValues(alpha: 0.6),
+          minimumSize: const Size(double.infinity, 52),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           shape: RoundedRectangleBorder(
             borderRadius: AppRadii.buttonRadius,
           ),
@@ -59,12 +61,17 @@ class PrimaryButton extends StatelessWidget {
                     Icon(icon, size: 20, color: textColor),
                     const SizedBox(width: 8),
                   ],
-                  Text(
-                    text,
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: textColor,
+                  Flexible(
+                    child: Text(
+                      text,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: textColor,
+                      ),
                     ),
                   ),
                 ],

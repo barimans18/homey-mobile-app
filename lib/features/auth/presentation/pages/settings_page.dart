@@ -355,20 +355,27 @@ class _SettingsPageState extends State<SettingsPage> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Row(
-                              children: [
-                                Text('💍', style: TextStyle(fontSize: 14)),
-                                SizedBox(width: 6),
-                                Text(
-                                  'Tanggal Penting',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w800,
-                                    color: AppColors.textPrimary,
+                            const Expanded(
+                              child: Row(
+                                children: [
+                                  Text('💍', style: TextStyle(fontSize: 14)),
+                                  SizedBox(width: 6),
+                                  Flexible(
+                                    child: Text(
+                                      'Tanggal Penting',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w800,
+                                        color: AppColors.textPrimary,
+                                      ),
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
+                            const SizedBox(width: 8),
                             InkWell(
                               borderRadius: BorderRadius.circular(8),
                               onTap: () => EditImportantDatesBottomSheet.show(
@@ -499,21 +506,27 @@ class _SettingsPageState extends State<SettingsPage> {
                         ),
                         const SizedBox(height: 16),
 
-                        // Box Kode Keluarga Unik
+                        // Box Kode Keluarga Unik (reflow aman di layar 320px-360px)
                         Container(
+                          width: double.infinity,
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 14,
+                            horizontal: 14,
+                            vertical: 12,
                           ),
                           decoration: BoxDecoration(
                             color: AppColors.background,
                             borderRadius: BorderRadius.circular(16),
                             border: Border.all(color: AppColors.border),
                           ),
-                          child: Row(
+                          child: Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 10,
+                            runSpacing: 10,
                             children: [
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
                                 children: [
                                   const Text(
                                     'KODE KELUARGA ANDA',
@@ -528,21 +541,21 @@ class _SettingsPageState extends State<SettingsPage> {
                                   Text(
                                     family.inviteCode,
                                     style: const TextStyle(
-                                      fontSize: 20,
+                                      fontSize: 18,
                                       fontWeight: FontWeight.w900,
                                       color: AppColors.accentTerracotta,
-                                      letterSpacing: 2,
+                                      letterSpacing: 1.5,
                                     ),
                                   ),
                                 ],
                               ),
-                              const Spacer(),
                               // Tombol Salin Kode
                               ElevatedButton.icon(
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: Colors.white,
                                   foregroundColor: AppColors.textPrimary,
                                   elevation: 0,
+                                  minimumSize: const Size(44, 44),
                                   side: const BorderSide(color: AppColors.border),
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 12,
@@ -551,14 +564,16 @@ class _SettingsPageState extends State<SettingsPage> {
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(12),
                                   ),
+                                  textStyle: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                                 icon: const Icon(Icons.copy_rounded, size: 15),
                                 label: const Text(
                                   'Salin Kode',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                                 onPressed: () {
                                   Clipboard.setData(
@@ -579,21 +594,27 @@ class _SettingsPageState extends State<SettingsPage> {
                         ),
                         const SizedBox(height: 12),
 
-                        // Box PIN Keluarga Unik (6 Digit)
+                        // Box PIN Keluarga Unik (6 Digit, reflow aman di 320px-360px)
                         Container(
+                          width: double.infinity,
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 14,
+                            horizontal: 14,
+                            vertical: 12,
                           ),
                           decoration: BoxDecoration(
                             color: AppColors.background,
                             borderRadius: BorderRadius.circular(16),
                             border: Border.all(color: AppColors.border),
                           ),
-                          child: Row(
+                          child: Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 10,
+                            runSpacing: 10,
                             children: [
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
                                 children: [
                                   const Text(
                                     'PIN KELUARGA (6 DIGIT)',
@@ -604,8 +625,9 @@ class _SettingsPageState extends State<SettingsPage> {
                                       letterSpacing: 0.5,
                                     ),
                                   ),
-                                  const SizedBox(height: 4),
+                                  const SizedBox(height: 2),
                                   Row(
+                                    mainAxisSize: MainAxisSize.min,
                                     children: [
                                       Text(
                                         _obscurePin ? '••••••' : family.pin,
@@ -613,13 +635,21 @@ class _SettingsPageState extends State<SettingsPage> {
                                           fontSize: 18,
                                           fontWeight: FontWeight.w900,
                                           color: AppColors.textPrimary,
-                                          letterSpacing: 3,
+                                          letterSpacing: 2.5,
                                         ),
                                       ),
-                                      const SizedBox(width: 4),
-                                      GestureDetector(
-                                        onTap: () => setState(() => _obscurePin = !_obscurePin),
-                                        child: Icon(
+                                      IconButton(
+                                        constraints: const BoxConstraints(
+                                          minWidth: 44,
+                                          minHeight: 44,
+                                        ),
+                                        tooltip: _obscurePin
+                                            ? 'Tampilkan PIN'
+                                            : 'Sembunyikan PIN',
+                                        onPressed: () => setState(
+                                          () => _obscurePin = !_obscurePin,
+                                        ),
+                                        icon: Icon(
                                           _obscurePin
                                               ? Icons.visibility_outlined
                                               : Icons.visibility_off_outlined,
@@ -631,49 +661,69 @@ class _SettingsPageState extends State<SettingsPage> {
                                   ),
                                 ],
                               ),
-                              const Spacer(),
-                              // Tombol Ubah PIN
-                              IconButton(
-                                icon: const Icon(Icons.edit_outlined, size: 18, color: AppColors.accentTerracotta),
-                                tooltip: 'Ubah PIN',
-                                onPressed: () => _showChangePinDialog(context, family.pin),
-                              ),
-                              // Tombol Salin PIN
-                              ElevatedButton.icon(
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.white,
-                                  foregroundColor: AppColors.textPrimary,
-                                  elevation: 0,
-                                  side: const BorderSide(color: AppColors.border),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 8,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                ),
-                                icon: const Icon(Icons.copy_rounded, size: 15),
-                                label: const Text(
-                                  'Salin PIN',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                onPressed: () {
-                                  Clipboard.setData(
-                                    ClipboardData(text: family.pin),
-                                  );
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text('PIN Keluarga berhasil disalin!'),
-                                      backgroundColor: AppColors.accentGreen,
-                                      behavior: SnackBarBehavior.floating,
-                                      duration: Duration(seconds: 2),
+                              Wrap(
+                                spacing: 4,
+                                runSpacing: 4,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  IconButton(
+                                    constraints: const BoxConstraints(
+                                      minWidth: 44,
+                                      minHeight: 44,
                                     ),
-                                  );
-                                },
+                                    icon: const Icon(
+                                      Icons.edit_outlined,
+                                      size: 18,
+                                      color: AppColors.accentTerracotta,
+                                    ),
+                                    tooltip: 'Ubah PIN',
+                                    onPressed: () =>
+                                        _showChangePinDialog(context, family.pin),
+                                  ),
+                                  ElevatedButton.icon(
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: Colors.white,
+                                      foregroundColor: AppColors.textPrimary,
+                                      elevation: 0,
+                                      minimumSize: const Size(44, 44),
+                                      side: const BorderSide(
+                                        color: AppColors.border,
+                                      ),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 8,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      textStyle: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    icon: const Icon(Icons.copy_rounded, size: 15),
+                                    label: const Text(
+                                      'Salin PIN',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    onPressed: () {
+                                      Clipboard.setData(
+                                        ClipboardData(text: family.pin),
+                                      );
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        const SnackBar(
+                                          content: Text(
+                                            'PIN Keluarga berhasil disalin!',
+                                          ),
+                                          backgroundColor: AppColors.accentGreen,
+                                          behavior: SnackBarBehavior.floating,
+                                          duration: Duration(seconds: 2),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ],
                               ),
                             ],
                           ),
@@ -690,7 +740,10 @@ class _SettingsPageState extends State<SettingsPage> {
                         const SizedBox(height: 16),
 
                         // Anggota Keluarga yang Terhubung
-                        Row(
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             const Text(
                               'Anggota Keluarga Terhubung:',
@@ -700,7 +753,6 @@ class _SettingsPageState extends State<SettingsPage> {
                                 color: AppColors.textPrimary,
                               ),
                             ),
-                            const SizedBox(width: 6),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                               decoration: BoxDecoration(
@@ -806,11 +858,17 @@ class _SettingsPageState extends State<SettingsPage> {
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(14),
                             ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 10,
+                            ),
                             minimumSize: const Size(double.infinity, 44),
                           ),
                           icon: const Icon(Icons.swap_calls_rounded, size: 18),
                           label: const Text(
                             'Pindah ke Keluarga Lain (Input Kode)',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
@@ -1050,21 +1108,30 @@ class _SettingsPageState extends State<SettingsPage> {
         children: [
           Text(emoji, style: const TextStyle(fontSize: 13)),
           const SizedBox(width: 8),
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 12,
-              color: AppColors.textMuted,
-              fontWeight: FontWeight.w500,
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 12,
+                color: AppColors.textMuted,
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ),
-          const Spacer(),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: isSet ? FontWeight.w700 : FontWeight.w500,
-              color: isSet ? AppColors.textPrimary : AppColors.textMuted,
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.right,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: isSet ? FontWeight.w700 : FontWeight.w500,
+                color: isSet ? AppColors.textPrimary : AppColors.textMuted,
+              ),
             ),
           ),
         ],
