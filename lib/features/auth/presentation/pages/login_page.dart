@@ -27,9 +27,9 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
-  final _nameController = TextEditingController(text: 'Demo Pasutri');
-  final _familyNameController = TextEditingController(text: 'Keluarga Bahagia');
-  final _createPinController = TextEditingController(text: '123456');
+  final _nameController = TextEditingController();
+  final _familyNameController = TextEditingController();
+  final _createPinController = TextEditingController();
   final _inviteCodeController = TextEditingController();
   final _joinPinController = TextEditingController();
   
@@ -55,10 +55,13 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   void _submitOnboarding(UserRole selectedRole) {
-    final name = _nameController.text.trim().isEmpty ? 'Pasutri' : _nameController.text.trim();
+    final rawName = _nameController.text.trim();
     final roleString = selectedRole == UserRole.husband ? 'suami' : 'istri';
 
     if (_selectedFamilyTab == 0) {
+      final name = rawName.isEmpty
+          ? (selectedRole == UserRole.husband ? 'Suami' : 'Istri')
+          : rawName;
       // 1. Buat Rumah Baru dengan Nama Keluarga & PIN 6 Digit
       final familyName = _familyNameController.text.trim();
       if (familyName.isEmpty) {
@@ -78,6 +81,7 @@ class _LoginPageState extends State<LoginPage> {
       );
     } else {
       // 2. Gabung dengan Kode Keluarga & PIN dari Pasangan
+      // Jika nama dikosongkan, pertahankan nama profil yang sudah tersimpan di database
       final code = _inviteCodeController.text.trim();
       if (code.isEmpty) {
         _showSnackBar('Silakan masukkan Kode Keluarga dari pasangan Anda', isError: true);
@@ -91,7 +95,7 @@ class _LoginPageState extends State<LoginPage> {
       context.read<FamilyCubit>().joinFamilyByCode(
         code,
         pin: pin,
-        fullName: name,
+        fullName: rawName.isEmpty ? null : rawName,
         role: roleString,
       );
     }
@@ -120,17 +124,21 @@ class _LoginPageState extends State<LoginPage> {
                     state.notificationMessage!.contains('Yeay');
                 _showSnackBar(state.notificationMessage!, isError: !isSuccess);
                 if (isSuccess) {
-                  // Simpan sesi ke local storage
-                  sl<SessionStorageService>().saveSession(
-                    userId: state.profile.id,
-                    role: state.profile.role,
-                    fullName: state.profile.fullName,
-                    familyId: state.family?.id,
-                    familyName: state.family?.name,
-                  );
-                  Future.delayed(const Duration(milliseconds: 600), () {
-                    if (context.mounted) context.go('/home');
-                  });
+                  // Simpan sesi ke local storage dan pastikan selesai sebelum navigasi
+                  sl<SessionStorageService>()
+                      .saveSession(
+                        userId: state.profile.id,
+                        role: state.profile.role,
+                        fullName: state.profile.fullName,
+                        familyId: state.family?.id,
+                        familyName: state.family?.name,
+                        familyPin: state.family?.pin,
+                      )
+                      .then((_) {
+                        Future.delayed(const Duration(milliseconds: 500), () {
+                          if (context.mounted) context.go('/home');
+                        });
+                      });
                 }
               }
             } else if (state is FamilyError) {

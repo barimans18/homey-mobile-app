@@ -27,7 +27,7 @@ class FamilyCubit extends Cubit<FamilyState> {
 
         // Simpan sesi ke Local Storage
         if (family != null) {
-          sl<SessionStorageService>().saveSession(
+          await sl<SessionStorageService>().saveSession(
             userId: profile.id,
             role: profile.role,
             fullName: profile.fullName,
@@ -130,7 +130,7 @@ class FamilyCubit extends Cubit<FamilyState> {
       final members = await _familyRepository.getFamilyMembers(family.id);
 
       // Simpan ke local storage
-      sl<SessionStorageService>().saveSession(
+      await sl<SessionStorageService>().saveSession(
         userId: joinedProfile.id,
         role: joinedProfile.role,
         fullName: joinedProfile.fullName,
@@ -303,7 +303,7 @@ class FamilyCubit extends Cubit<FamilyState> {
         birthDate: birthDate,
       );
       // Update sesi lokal
-      sl<SessionStorageService>().saveSession(
+      await sl<SessionStorageService>().saveSession(
         userId: profile.id,
         role: role ?? profile.role,
         fullName: fullName ?? profile.fullName,

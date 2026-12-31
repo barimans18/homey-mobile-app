@@ -111,6 +111,30 @@ grant select, insert, update, delete on public.budget_items to anon, authenticat
 grant select, insert, update, delete on public.recurring_checklists to anon, authenticated, service_role;
 grant select, insert, update, delete on public.shopping_items to anon, authenticated, service_role;
 grant select, insert, update, delete on public.transactions to anon, authenticated, service_role;
+grant select, insert, update on public.profiles to anon, authenticated, service_role;
+
+-- Pastikan update nama / avatar / tanggal lahir profil di mode pairing PIN tersimpan ke DB
+drop policy if exists "Anon pairing select profiles" on public.profiles;
+create policy "Anon pairing select profiles"
+    on public.profiles
+    for select
+    to anon
+    using (family_id is null or exists (select 1 from public.families f where f.id = family_id));
+
+drop policy if exists "Anon pairing insert profiles" on public.profiles;
+create policy "Anon pairing insert profiles"
+    on public.profiles
+    for insert
+    to anon
+    with check (family_id is null or exists (select 1 from public.families f where f.id = family_id));
+
+drop policy if exists "Anon pairing update profiles" on public.profiles;
+create policy "Anon pairing update profiles"
+    on public.profiles
+    for update
+    to anon
+    using (family_id is null or exists (select 1 from public.families f where f.id = family_id))
+    with check (family_id is null or exists (select 1 from public.families f where f.id = family_id));
 
 do $$
 declare
