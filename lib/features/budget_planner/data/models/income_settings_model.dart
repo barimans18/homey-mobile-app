@@ -10,8 +10,13 @@ class IncomeSettingsModel extends IncomeSettingsEntity {
     super.gajiPokok = 0,
     super.tunjanganHarian = 0,
     super.lembur = 0,
-    super.pemasukanLain = 0,
     super.gajiEstimasi = 0,
+    super.hariKerjaIstri = 22,
+    super.gajiPokokIstri = 0,
+    super.tunjanganHarianIstri = 0,
+    super.lemburIstri = 0,
+    super.gajiEstimasiIstri = 0,
+    super.pemasukanLain = 0,
     super.daysInPeriod = 30,
     super.notes,
     super.updatedBy,
@@ -24,6 +29,12 @@ class IncomeSettingsModel extends IncomeSettingsEntity {
     return double.tryParse(value.toString()) ?? 0.0;
   }
 
+  static int _parseInt(dynamic value, int fallback) {
+    if (value == null) return fallback;
+    if (value is num) return value.toInt();
+    return int.tryParse(value.toString()) ?? fallback;
+  }
+
   factory IncomeSettingsModel.fromJson(Map<String, dynamic> json) {
     final parsedMonth = json['period_month'] != null
         ? DateTime.tryParse(json['period_month'].toString()) ?? DateTime.now()
@@ -33,17 +44,18 @@ class IncomeSettingsModel extends IncomeSettingsEntity {
       id: json['id'] as String,
       familyId: json['family_id'] as String,
       periodMonth: HomeyFormatters.normalizePeriodMonth(parsedMonth),
-      hariKerjaBulanIni: (json['hari_kerja_bulan_ini'] is num)
-          ? (json['hari_kerja_bulan_ini'] as num).toInt()
-          : int.tryParse(json['hari_kerja_bulan_ini']?.toString() ?? '') ?? 22,
+      hariKerjaBulanIni: _parseInt(json['hari_kerja_bulan_ini'], 22),
       gajiPokok: _parseDouble(json['gaji_pokok']),
       tunjanganHarian: _parseDouble(json['tunjangan_harian']),
       lembur: _parseDouble(json['lembur']),
-      pemasukanLain: _parseDouble(json['pemasukan_lain']),
       gajiEstimasi: _parseDouble(json['gaji_estimasi']),
-      daysInPeriod: (json['days_in_period'] is num)
-          ? (json['days_in_period'] as num).toInt()
-          : int.tryParse(json['days_in_period']?.toString() ?? '') ?? 30,
+      hariKerjaIstri: _parseInt(json['hari_kerja_istri'], 22),
+      gajiPokokIstri: _parseDouble(json['gaji_pokok_istri']),
+      tunjanganHarianIstri: _parseDouble(json['tunjangan_harian_istri']),
+      lemburIstri: _parseDouble(json['lembur_istri']),
+      gajiEstimasiIstri: _parseDouble(json['gaji_estimasi_istri']),
+      pemasukanLain: _parseDouble(json['pemasukan_lain']),
+      daysInPeriod: _parseInt(json['days_in_period'], 30),
       notes: json['notes'] as String?,
       updatedBy: json['updated_by'] as String?,
       updatedAt: json['updated_at'] != null
@@ -62,8 +74,13 @@ class IncomeSettingsModel extends IncomeSettingsEntity {
       'gaji_pokok': gajiPokok,
       'tunjangan_harian': tunjanganHarian,
       'lembur': lembur,
-      'pemasukan_lain': pemasukanLain,
       'gaji_estimasi': gajiEstimasi,
+      'hari_kerja_istri': hariKerjaIstri,
+      'gaji_pokok_istri': gajiPokokIstri,
+      'tunjangan_harian_istri': tunjanganHarianIstri,
+      'lembur_istri': lemburIstri,
+      'gaji_estimasi_istri': gajiEstimasiIstri,
+      'pemasukan_lain': pemasukanLain,
       'days_in_period': daysInPeriod,
       'notes': notes,
       if (updatedBy != null && updatedBy!.isNotEmpty) 'updated_by': updatedBy,
@@ -79,8 +96,13 @@ class IncomeSettingsModel extends IncomeSettingsEntity {
       gajiPokok: entity.gajiPokok,
       tunjanganHarian: entity.tunjanganHarian,
       lembur: entity.lembur,
-      pemasukanLain: entity.pemasukanLain,
       gajiEstimasi: entity.gajiEstimasi,
+      hariKerjaIstri: entity.hariKerjaIstri,
+      gajiPokokIstri: entity.gajiPokokIstri,
+      tunjanganHarianIstri: entity.tunjanganHarianIstri,
+      lemburIstri: entity.lemburIstri,
+      gajiEstimasiIstri: entity.gajiEstimasiIstri,
+      pemasukanLain: entity.pemasukanLain,
       daysInPeriod: entity.daysInPeriod,
       notes: entity.notes,
       updatedBy: entity.updatedBy,

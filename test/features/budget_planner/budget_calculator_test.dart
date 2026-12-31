@@ -255,5 +255,57 @@ void main() {
       expect(summary.dailySafeToSpend, -20000);
       expect(summary.gajiLebih, -750000);
     });
+
+    test('menghitung Joint Income (Suami + Istri + Pemasukan Lain) dan Daily Safe-to-Spend bersama', () {
+      final jointIncome = IncomeSettingsEntity(
+        id: 'inc-joint',
+        familyId: 'fam-1',
+        periodMonth: period,
+        // Suami: 6.000.000 + (22 * 100.000) + 300.000 = 8.500.000
+        hariKerjaBulanIni: 22,
+        gajiPokok: 6000000,
+        tunjanganHarian: 100000,
+        lembur: 300000,
+        gajiEstimasi: 8000000,
+        // Istri: 4.500.000 + (20 * 50.000) + 200.000 = 5.700.000
+        hariKerjaIstri: 20,
+        gajiPokokIstri: 4500000,
+        tunjanganHarianIstri: 50000,
+        lemburIstri: 200000,
+        gajiEstimasiIstri: 5000000,
+        // Tambahan bersama
+        pemasukanLain: 800000,
+        daysInPeriod: 30,
+        updatedAt: now,
+      );
+
+      final fixedPocket = PocketEntity(
+        id: 'pot-fixed',
+        familyId: 'fam-1',
+        periodMonth: period,
+        name: 'Total Komitmen Tetap',
+        manualBudgetAmount: 9000000,
+        updatedAt: now,
+      );
+
+      final summary = BudgetCalculator.calculate(
+        incomeSettings: jointIncome,
+        pockets: [fixedPocket],
+        budgetItems: const [],
+        recurringChecklists: const [],
+      );
+
+      // Suami 8.500.000 + Istri 5.700.000 + Lain 800.000 = 15.000.000
+      // Estimasi Bersama = 8.000.000 + 5.000.000 = 13.000.000 -> Lebih = +2.000.000
+      // Sisa = 15.000.000 - 9.000.000 = 6.000.000 -> Daily = 200.000 / hari
+      expect(summary.gajiThpSuami, 8500000);
+      expect(summary.gajiThpIstri, 5700000);
+      expect(summary.gajiThp, 15000000);
+      expect(summary.gajiEstimasi, 13000000);
+      expect(summary.gajiLebih, 2000000);
+      expect(summary.remainingMonthlyPool, 6000000);
+      expect(summary.dailySafeToSpend, 200000);
+      expect(summary.isDeficit, isFalse);
+    });
   });
 }

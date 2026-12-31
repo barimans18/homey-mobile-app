@@ -215,4 +215,51 @@ void main() {
     expect(toggled?.id, 'chk-1');
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('DailySafeToSpendCard menampilkan breakdown Joint Income Suami + Istri tanpa overflow di 360px', (tester) async {
+    final jointIncome = IncomeSettingsEntity(
+      id: 'i-joint',
+      familyId: 'f1',
+      periodMonth: period,
+      hariKerjaBulanIni: 22,
+      gajiPokok: 6000000,
+      tunjanganHarian: 100000,
+      gajiEstimasi: 8000000,
+      hariKerjaIstri: 20,
+      gajiPokokIstri: 4500000,
+      tunjanganHarianIstri: 50000,
+      gajiEstimasiIstri: 5000000,
+      updatedAt: now,
+    );
+    final summary = BudgetCalculator.calculate(
+      incomeSettings: jointIncome,
+      pockets: [
+        PocketEntity(
+          id: 'p1',
+          familyId: 'f1',
+          periodMonth: period,
+          name: 'Pos Tetap',
+          manualBudgetAmount: 7700000,
+          updatedAt: now,
+        ),
+      ],
+      budgetItems: const [],
+      recurringChecklists: const [],
+    );
+
+    await tester.pumpWidget(
+      wrapMobile(
+        DailySafeToSpendCard(
+          summary: summary,
+          incomeSettings: jointIncome,
+          onEditCalculator: () {},
+        ),
+      ),
+    );
+
+    expect(find.text('Joint Income'), findsOneWidget);
+    expect(find.textContaining('Suami:'), findsOneWidget);
+    expect(find.textContaining('Istri:'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

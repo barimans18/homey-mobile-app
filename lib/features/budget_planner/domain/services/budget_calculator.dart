@@ -80,8 +80,10 @@ class RoutingGroupSummary extends Equatable {
 
 /// Hasil agregasi murni seluruh kalkulasi bulanan "Bariman x Andhita 2027"
 class BudgetSummary extends Equatable {
-  final double gajiThp;
-  final double gajiEstimasi;
+  final double gajiThpSuami;
+  final double gajiThpIstri;
+  final double gajiThp; // Joint Income: THP Suami + THP Istri + Pemasukan Lain
+  final double gajiEstimasi; // Total Estimasi Bersama (Suami + Istri)
   final double gajiLebih;
   final int daysInPeriod;
   final double totalFixedExpenses;
@@ -97,6 +99,8 @@ class BudgetSummary extends Equatable {
   final int totalRoutingCount;
 
   const BudgetSummary({
+    this.gajiThpSuami = 0,
+    this.gajiThpIstri = 0,
     required this.gajiThp,
     required this.gajiEstimasi,
     required this.gajiLebih,
@@ -119,6 +123,8 @@ class BudgetSummary extends Equatable {
 
   @override
   List<Object?> get props => [
+        gajiThpSuami,
+        gajiThpIstri,
         gajiThp,
         gajiEstimasi,
         gajiLebih,
@@ -150,8 +156,10 @@ class BudgetCalculator {
     required List<RecurringChecklistEntity> recurringChecklists,
     List<TransactionEntity> monthTransactions = const [],
   }) {
+    final gajiThpSuami = incomeSettings?.gajiThpSuami ?? 0.0;
+    final gajiThpIstri = incomeSettings?.gajiThpIstri ?? 0.0;
     final gajiThp = incomeSettings?.gajiThp ?? 0.0;
-    final gajiEstimasi = incomeSettings?.gajiEstimasi ?? 0.0;
+    final gajiEstimasi = incomeSettings?.totalGajiEstimasi ?? 0.0;
     final gajiLebih = incomeSettings?.gajiLebih ?? 0.0;
     final daysInPeriod =
         (incomeSettings?.daysInPeriod ?? 30).clamp(1, 31);
@@ -278,6 +286,8 @@ class BudgetCalculator {
     }
 
     return BudgetSummary(
+      gajiThpSuami: _round2(gajiThpSuami),
+      gajiThpIstri: _round2(gajiThpIstri),
       gajiThp: _round2(gajiThp),
       gajiEstimasi: _round2(gajiEstimasi),
       gajiLebih: _round2(gajiLebih),

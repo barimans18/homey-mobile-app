@@ -33,6 +33,7 @@ class DailySafeToSpendCard extends StatelessWidget {
   Widget _buildSafeCard(BuildContext context) {
     final hasSettings = incomeSettings != null && summary.gajiThp > 0;
     final workDays = incomeSettings?.hariKerjaBulanIni ?? 0;
+    final hasWifeIncome = summary.gajiThpIstri > 0;
 
     return Container(
       width: double.infinity,
@@ -63,8 +64,10 @@ class DailySafeToSpendCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       hasSettings
-                          ? '$workDays hari kerja • Dibagi ${summary.daysInPeriod} hari'
-                          : 'Atur hari kerja & gaji bulan ini',
+                          ? (hasWifeIncome
+                              ? 'Joint Income Suami & Istri • Dibagi ${summary.daysInPeriod} hari'
+                              : '$workDays hari kerja • Dibagi ${summary.daysInPeriod} hari')
+                          : 'Atur pendapatan Suami & Istri bulan ini',
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
@@ -129,22 +132,45 @@ class DailySafeToSpendCard extends StatelessWidget {
             ),
           ),
 
+          // Breakdown Suami + Istri ketika Joint Income terisi
+          if (hasWifeIncome || summary.gajiThpSuami > 0) ...[
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                _partnerIncomeChip(
+                  label: 'Suami',
+                  amount: HomeyFormatters.rupiah(summary.gajiThpSuami),
+                  bg: AppColors.cashlessSurface,
+                  fg: AppColors.cashlessText,
+                ),
+                _partnerIncomeChip(
+                  label: 'Istri',
+                  amount: HomeyFormatters.rupiah(summary.gajiThpIstri),
+                  bg: AppColors.kidsSurface,
+                  fg: AppColors.kidsText,
+                ),
+              ],
+            ),
+          ],
+
           const SizedBox(height: 16),
           const Divider(color: AppColors.border, height: 1),
           const SizedBox(height: 14),
 
-          // 3 Metrik Pendapatan Dinamis: Gaji THP, Gaji Estimasi, Gaji Lebih
+          // 3 Metrik Pendapatan Dinamis: Joint Income, Estimasi Bersama, Gaji Lebih
           LayoutBuilder(
             builder: (context, constraints) {
               final isNarrow = constraints.maxWidth < 340;
               final tiles = [
                 _IncomeMetricTile(
-                  label: 'Gaji THP',
+                  label: hasWifeIncome ? 'Joint Income' : 'Gaji THP',
                   value: HomeyFormatters.rupiah(summary.gajiThp),
                   valueColor: AppColors.textPrimary,
                 ),
                 _IncomeMetricTile(
-                  label: 'Gaji Estimasi',
+                  label: 'Estimasi',
                   value: HomeyFormatters.rupiah(summary.gajiEstimasi),
                   valueColor: AppColors.textMuted,
                 ),
@@ -166,23 +192,33 @@ class DailySafeToSpendCard extends StatelessWidget {
                     for (int i = 0; i < tiles.length; i++) ...[
                       if (i > 0) const SizedBox(height: 10),
                       Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            tiles[i].label,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.textMuted,
+                          Expanded(
+                            child: Text(
+                              tiles[i].label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textMuted,
+                              ),
                             ),
                           ),
-                          Text(
-                            tiles[i].value,
-                            style: HomeyFormatters.tabular(
-                              TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w800,
-                                color: tiles[i].valueColor,
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerRight,
+                              child: Text(
+                                tiles[i].value,
+                                style: HomeyFormatters.tabular(
+                                  TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w800,
+                                    color: tiles[i].valueColor,
+                                  ),
+                                ),
                               ),
                             ),
                           ),
@@ -205,6 +241,31 @@ class DailySafeToSpendCard extends StatelessWidget {
             },
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _partnerIncomeChip({
+    required String label,
+    required String amount,
+    required Color bg,
+    required Color fg,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Text(
+        '$label: $amount',
+        style: HomeyFormatters.tabular(
+          TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            color: fg,
+          ),
+        ),
       ),
     );
   }

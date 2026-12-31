@@ -49,21 +49,35 @@ class BudgetPlannerRepositoryImpl implements BudgetPlannerRepository {
           controller.add(cachedRows.map(fromJson).toList());
         }
 
+        // Kirim antrean mutasi lokal lebih dulu sebelum stream remote menimpa snapshot
+        await syncPendingMutations(familyId);
+
         remoteSub = remoteStreamFactory().listen(
-          (items) {
+          (items) async {
+            final remainingPending = await _local.getPendingMutations(familyId);
+            final hasPendingForTable = remainingPending.any(
+              (m) => m.tableName == tableName,
+            );
+
+            // Jangan timpa data lokal dengan array kosong jika masih ada mutasi belum tersinkronisasi
+            if (items.isEmpty && hasPendingForTable) {
+              syncPendingMutations(familyId);
+              return;
+            }
+
             if (!controller.isClosed) {
               controller.add(items);
             }
-            _local.saveSnapshot(
+            await _local.saveSnapshot(
               familyId,
               tableName,
               items.map(toJson).toList(),
             );
-            // Saat stream remote hidup kembali, coba kirim antrean offline
-            syncPendingMutations(familyId);
+            if (remainingPending.isNotEmpty) {
+              syncPendingMutations(familyId);
+            }
           },
           onError: (Object error, StackTrace stackTrace) {
-            // Jika sudah ada cache lokal, jangan timpa UI dengan crash saat offline
             if (cachedRows.isEmpty && !controller.isClosed) {
               controller.addError(error, stackTrace);
             }

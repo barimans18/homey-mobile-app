@@ -10,8 +10,8 @@ import '../../../../core/utils/currency_format.dart';
 import '../../domain/entities/income_settings_entity.dart';
 import '../cubit/budget_planner_cubit.dart';
 
-/// Modal Kalkulator Pendapatan Dinamis & Simulasi Daily Safe-to-Spend
-/// Menghitung live: Gaji THP, Gaji Estimasi, Gaji Lebih, dan deteksi defisit sebelum disimpan.
+/// Modal Kalkulator Pendapatan Gabungan (Joint Income: Suami + Istri + Bersama)
+/// Menghitung live: THP Suami, THP Istri, Total Joint Income, Gaji Lebih, dan Daily Safe-to-Spend.
 class IncomeCalculatorSheet extends StatefulWidget {
   final String familyId;
   final String userId;
@@ -62,35 +62,64 @@ class IncomeCalculatorSheet extends StatefulWidget {
 }
 
 class _IncomeCalculatorSheetState extends State<IncomeCalculatorSheet> {
-  late int _hariKerja;
+  int _activeTab = 0; // 0: Suami, 1: Istri, 2: Bersama
+
+  late int _hariKerjaSuami;
+  late int _hariKerjaIstri;
   late int _daysInPeriod;
-  late final TextEditingController _gajiPokokCtrl;
-  late final TextEditingController _tunjanganHarianCtrl;
-  late final TextEditingController _lemburCtrl;
+
+  // Suami
+  late final TextEditingController _gajiPokokSuamiCtrl;
+  late final TextEditingController _tunjanganHarianSuamiCtrl;
+  late final TextEditingController _lemburSuamiCtrl;
+  late final TextEditingController _gajiEstimasiSuamiCtrl;
+
+  // Istri
+  late final TextEditingController _gajiPokokIstriCtrl;
+  late final TextEditingController _tunjanganHarianIstriCtrl;
+  late final TextEditingController _lemburIstriCtrl;
+  late final TextEditingController _gajiEstimasiIstriCtrl;
+
+  // Bersama
   late final TextEditingController _pemasukanLainCtrl;
-  late final TextEditingController _gajiEstimasiCtrl;
   bool _isSaving = false;
 
   @override
   void initState() {
     super.initState();
     final base = widget.existingSettings ?? widget.prefillFromLatest;
-    _hariKerja = base?.hariKerjaBulanIni ?? 22;
+    _hariKerjaSuami = base?.hariKerjaBulanIni ?? 22;
+    _hariKerjaIstri = base?.hariKerjaIstri ?? 22;
     _daysInPeriod = base?.daysInPeriod ?? 30;
-    _gajiPokokCtrl = TextEditingController(
+
+    _gajiPokokSuamiCtrl = TextEditingController(
       text: _formatInitAmount(base?.gajiPokok ?? 0),
     );
-    _tunjanganHarianCtrl = TextEditingController(
+    _tunjanganHarianSuamiCtrl = TextEditingController(
       text: _formatInitAmount(base?.tunjanganHarian ?? 0),
     );
-    _lemburCtrl = TextEditingController(
+    _lemburSuamiCtrl = TextEditingController(
       text: _formatInitAmount(widget.existingSettings?.lembur ?? 0),
     );
+    _gajiEstimasiSuamiCtrl = TextEditingController(
+      text: _formatInitAmount(base?.gajiEstimasi ?? 0),
+    );
+
+    _gajiPokokIstriCtrl = TextEditingController(
+      text: _formatInitAmount(base?.gajiPokokIstri ?? 0),
+    );
+    _tunjanganHarianIstriCtrl = TextEditingController(
+      text: _formatInitAmount(base?.tunjanganHarianIstri ?? 0),
+    );
+    _lemburIstriCtrl = TextEditingController(
+      text: _formatInitAmount(widget.existingSettings?.lemburIstri ?? 0),
+    );
+    _gajiEstimasiIstriCtrl = TextEditingController(
+      text: _formatInitAmount(base?.gajiEstimasiIstri ?? 0),
+    );
+
     _pemasukanLainCtrl = TextEditingController(
       text: _formatInitAmount(widget.existingSettings?.pemasukanLain ?? 0),
-    );
-    _gajiEstimasiCtrl = TextEditingController(
-      text: _formatInitAmount(base?.gajiEstimasi ?? 0),
     );
   }
 
@@ -104,24 +133,39 @@ class _IncomeCalculatorSheetState extends State<IncomeCalculatorSheet> {
     return double.tryParse(cleaned) ?? 0.0;
   }
 
-  double get _previewThp =>
-      _parseAmount(_gajiPokokCtrl) +
-      (_hariKerja * _parseAmount(_tunjanganHarianCtrl)) +
-      _parseAmount(_lemburCtrl) +
-      _parseAmount(_pemasukanLainCtrl);
+  double get _previewThpSuami =>
+      _parseAmount(_gajiPokokSuamiCtrl) +
+      (_hariKerjaSuami * _parseAmount(_tunjanganHarianSuamiCtrl)) +
+      _parseAmount(_lemburSuamiCtrl);
 
-  double get _previewLebih => _previewThp - _parseAmount(_gajiEstimasiCtrl);
-  double get _previewRemaining => _previewThp - widget.totalFixedExpenses;
+  double get _previewThpIstri =>
+      _parseAmount(_gajiPokokIstriCtrl) +
+      (_hariKerjaIstri * _parseAmount(_tunjanganHarianIstriCtrl)) +
+      _parseAmount(_lemburIstriCtrl);
+
+  double get _previewJointThp =>
+      _previewThpSuami + _previewThpIstri + _parseAmount(_pemasukanLainCtrl);
+
+  double get _previewTotalEstimasi =>
+      _parseAmount(_gajiEstimasiSuamiCtrl) +
+      _parseAmount(_gajiEstimasiIstriCtrl);
+
+  double get _previewLebih => _previewJointThp - _previewTotalEstimasi;
+  double get _previewRemaining => _previewJointThp - widget.totalFixedExpenses;
   double get _previewDaily => _previewRemaining / _daysInPeriod;
   bool get _isDeficit => _previewRemaining < 0;
 
   @override
   void dispose() {
-    _gajiPokokCtrl.dispose();
-    _tunjanganHarianCtrl.dispose();
-    _lemburCtrl.dispose();
+    _gajiPokokSuamiCtrl.dispose();
+    _tunjanganHarianSuamiCtrl.dispose();
+    _lemburSuamiCtrl.dispose();
+    _gajiEstimasiSuamiCtrl.dispose();
+    _gajiPokokIstriCtrl.dispose();
+    _tunjanganHarianIstriCtrl.dispose();
+    _lemburIstriCtrl.dispose();
+    _gajiEstimasiIstriCtrl.dispose();
     _pemasukanLainCtrl.dispose();
-    _gajiEstimasiCtrl.dispose();
     super.dispose();
   }
 
@@ -131,12 +175,17 @@ class _IncomeCalculatorSheetState extends State<IncomeCalculatorSheet> {
       id: widget.existingSettings?.id ?? const Uuid().v4(),
       familyId: widget.familyId,
       periodMonth: HomeyFormatters.normalizePeriodMonth(widget.periodMonth),
-      hariKerjaBulanIni: _hariKerja,
-      gajiPokok: _parseAmount(_gajiPokokCtrl),
-      tunjanganHarian: _parseAmount(_tunjanganHarianCtrl),
-      lembur: _parseAmount(_lemburCtrl),
+      hariKerjaBulanIni: _hariKerjaSuami,
+      gajiPokok: _parseAmount(_gajiPokokSuamiCtrl),
+      tunjanganHarian: _parseAmount(_tunjanganHarianSuamiCtrl),
+      lembur: _parseAmount(_lemburSuamiCtrl),
+      gajiEstimasi: _parseAmount(_gajiEstimasiSuamiCtrl),
+      hariKerjaIstri: _hariKerjaIstri,
+      gajiPokokIstri: _parseAmount(_gajiPokokIstriCtrl),
+      tunjanganHarianIstri: _parseAmount(_tunjanganHarianIstriCtrl),
+      lemburIstri: _parseAmount(_lemburIstriCtrl),
+      gajiEstimasiIstri: _parseAmount(_gajiEstimasiIstriCtrl),
       pemasukanLain: _parseAmount(_pemasukanLainCtrl),
-      gajiEstimasi: _parseAmount(_gajiEstimasiCtrl),
       daysInPeriod: _daysInPeriod,
       updatedBy: widget.userId,
       updatedAt: DateTime.now(),
@@ -175,13 +224,25 @@ class _IncomeCalculatorSheetState extends State<IncomeCalculatorSheet> {
             Row(
               children: [
                 const Expanded(
-                  child: Text(
-                    'Kalkulator Pendapatan Dinamis',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Kalkulator Joint Income',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                      Text(
+                        'Gabungan pendapatan Suami + Istri untuk jatah harian',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textMuted,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 IconButton(
@@ -196,7 +257,7 @@ class _IncomeCalculatorSheetState extends State<IncomeCalculatorSheet> {
             ),
             const SizedBox(height: 12),
 
-            // Live Simulation Preview Banner
+            // Live Joint Income Preview Banner
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(14),
@@ -245,7 +306,7 @@ class _IncomeCalculatorSheetState extends State<IncomeCalculatorSheet> {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'THP: ${HomeyFormatters.rupiah(_previewThp)} • Lebih: ${HomeyFormatters.rupiah(_previewLebih, showPlusSign: true)}',
+                    'Joint Income: ${HomeyFormatters.rupiah(_previewJointThp)} • Lebih: ${HomeyFormatters.rupiah(_previewLebih, showPlusSign: true)}',
                     style: HomeyFormatters.tabular(
                       TextStyle(
                         fontSize: 12,
@@ -256,71 +317,186 @@ class _IncomeCalculatorSheetState extends State<IncomeCalculatorSheet> {
                       ),
                     ),
                   ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Suami ${HomeyFormatters.rupiah(_previewThpSuami)} + Istri ${HomeyFormatters.rupiah(_previewThpIstri)}',
+                    style: HomeyFormatters.tabular(
+                      TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: _isDeficit
+                            ? AppColors.deficitText
+                            : AppColors.cashText,
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
 
-            // Stepper Hari Kerja Bulan Ini (44x44 tap targets)
-            _buildIntegerStepperRow(
-              label: 'Hari Kerja Bulan Ini',
-              value: _hariKerja,
-              unit: 'hari',
-              min: 0,
-              max: 31,
-              onChanged: (v) => setState(() => _hariKerja = v),
-            ),
-            const SizedBox(height: 12),
+            // Segmented Tab Switcher: Suami | Istri | Bersama (minHeight 44dp)
+            _buildRoleTabSwitcher(),
+            const SizedBox(height: 14),
 
-            _buildCurrencyField(
-              label: 'Gaji Pokok (Rp)',
-              controller: _gajiPokokCtrl,
-              hint: 'Contoh: 6000000',
-            ),
-            const SizedBox(height: 12),
-            _buildCurrencyField(
-              label: 'Tunjangan Harian / Uang Makan-Transport (Rp / hari)',
-              controller: _tunjanganHarianCtrl,
-              hint: 'Contoh: 75000',
-            ),
-            const SizedBox(height: 12),
-            _buildCurrencyField(
-              label: 'Lembur (Opsional, Rp)',
-              controller: _lemburCtrl,
-              hint: '0',
-            ),
-            const SizedBox(height: 12),
-            _buildCurrencyField(
-              label: 'Pemasukan Lain / Tambahan (Opsional, Rp)',
-              controller: _pemasukanLainCtrl,
-              hint: '0',
-            ),
-            const SizedBox(height: 12),
-            _buildCurrencyField(
-              label: 'Gaji Estimasi / Baseline Patokan (Rp)',
-              controller: _gajiEstimasiCtrl,
-              hint: 'Dipakai menghitung Gaji Lebih',
-            ),
-            const SizedBox(height: 12),
-
-            _buildIntegerStepperRow(
-              label: 'Pembagi Harian (Default 30 hari)',
-              value: _daysInPeriod,
-              unit: 'hari',
-              min: 1,
-              max: 31,
-              onChanged: (v) => setState(() => _daysInPeriod = v),
-            ),
+            if (_activeTab == 0) ...[
+              _buildIntegerStepperRow(
+                label: 'Hari Kerja Suami Bulan Ini',
+                value: _hariKerjaSuami,
+                unit: 'hari',
+                min: 0,
+                max: 31,
+                onChanged: (v) => setState(() => _hariKerjaSuami = v),
+              ),
+              const SizedBox(height: 12),
+              _buildCurrencyField(
+                label: 'Gaji Pokok Suami (Rp)',
+                controller: _gajiPokokSuamiCtrl,
+                hint: 'Contoh: 6000000',
+              ),
+              const SizedBox(height: 12),
+              _buildCurrencyField(
+                label: 'Tunjangan Harian Suami (Rp / hari)',
+                controller: _tunjanganHarianSuamiCtrl,
+                hint: 'Uang makan & transport harian',
+              ),
+              const SizedBox(height: 12),
+              _buildCurrencyField(
+                label: 'Lembur / Bonus Suami (Opsional, Rp)',
+                controller: _lemburSuamiCtrl,
+                hint: '0',
+              ),
+              const SizedBox(height: 12),
+              _buildCurrencyField(
+                label: 'Gaji Estimasi / Baseline Suami (Rp)',
+                controller: _gajiEstimasiSuamiCtrl,
+                hint: 'Patokan bulanan untuk hitung Gaji Lebih',
+              ),
+            ] else if (_activeTab == 1) ...[
+              _buildIntegerStepperRow(
+                label: 'Hari Kerja Istri Bulan Ini',
+                value: _hariKerjaIstri,
+                unit: 'hari',
+                min: 0,
+                max: 31,
+                onChanged: (v) => setState(() => _hariKerjaIstri = v),
+              ),
+              const SizedBox(height: 12),
+              _buildCurrencyField(
+                label: 'Gaji Pokok / Pendapatan Istri (Rp)',
+                controller: _gajiPokokIstriCtrl,
+                hint: 'Contoh: 4500000',
+              ),
+              const SizedBox(height: 12),
+              _buildCurrencyField(
+                label: 'Tunjangan Harian Istri (Opsional, Rp / hari)',
+                controller: _tunjanganHarianIstriCtrl,
+                hint: '0 jika gaji bulanan tetap',
+              ),
+              const SizedBox(height: 12),
+              _buildCurrencyField(
+                label: 'Lembur / Bonus Istri (Opsional, Rp)',
+                controller: _lemburIstriCtrl,
+                hint: '0',
+              ),
+              const SizedBox(height: 12),
+              _buildCurrencyField(
+                label: 'Gaji Estimasi / Baseline Istri (Opsional, Rp)',
+                controller: _gajiEstimasiIstriCtrl,
+                hint: 'Patokan bulanan Istri',
+              ),
+            ] else ...[
+              _buildCurrencyField(
+                label: 'Pemasukan Tambahan Bersama (Opsional, Rp)',
+                controller: _pemasukanLainCtrl,
+                hint: 'Usaha sampingan, bonus, dividen bersama',
+              ),
+              const SizedBox(height: 12),
+              _buildIntegerStepperRow(
+                label: 'Pembagi Harian (Default 30 hari)',
+                value: _daysInPeriod,
+                unit: 'hari',
+                min: 1,
+                max: 31,
+                onChanged: (v) => setState(() => _daysInPeriod = v),
+              ),
+            ],
             const SizedBox(height: 20),
 
             PrimaryButton(
-              text: 'Simpan Simulasi Pendapatan',
+              text: 'Simpan Joint Income',
               isLoading: _isSaving,
               icon: Icons.check_circle_outline_rounded,
               onPressed: _save,
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildRoleTabSwitcher() {
+    const tabs = [
+      (0, 'Suami', Icons.person_outline_rounded),
+      (1, 'Istri', Icons.person_2_outlined),
+      (2, 'Bersama', Icons.group_outlined),
+    ];
+
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: AppColors.segmentedTrack,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        children: tabs.map((tab) {
+          final isSelected = _activeTab == tab.$1;
+          return Expanded(
+            child: InkWell(
+              onTap: () => setState(() => _activeTab = tab.$1),
+              borderRadius: BorderRadius.circular(10),
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 44),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                decoration: BoxDecoration(
+                  color: isSelected ? Colors.white : Colors.transparent,
+                  borderRadius: BorderRadius.circular(10),
+                  border:
+                      isSelected ? Border.all(color: AppColors.border) : null,
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      tab.$3,
+                      size: 16,
+                      color: isSelected
+                          ? AppColors.terracottaDeep
+                          : AppColors.textMuted,
+                    ),
+                    const SizedBox(width: 5),
+                    Flexible(
+                      child: Text(
+                        tab.$2,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight:
+                              isSelected ? FontWeight.w800 : FontWeight.w600,
+                          color: isSelected
+                              ? AppColors.textPrimary
+                              : AppColors.textMuted,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }).toList(),
       ),
     );
   }
