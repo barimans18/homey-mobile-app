@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:homey/core/theme/app_theme.dart';
+import 'package:homey/core/utils/important_dates_util.dart';
 import 'package:homey/features/auth/domain/entities/family_entity.dart';
 import 'package:homey/features/auth/domain/repositories/family_repository.dart';
 import 'package:homey/features/auth/presentation/cubit/family_cubit.dart';
@@ -9,6 +10,7 @@ import 'package:homey/features/auth/presentation/cubit/family_state.dart';
 import 'package:homey/features/auth/presentation/cubit/role_selection_cubit.dart';
 import 'package:homey/features/auth/presentation/pages/login_page.dart';
 import 'package:homey/features/auth/presentation/pages/settings_page.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
 class _StubFamilyRepository implements FamilyRepository {
   @override
@@ -82,14 +84,47 @@ class _SeededFamilyCubit extends FamilyCubit {
 }
 
 void main() {
+  setUpAll(() async {
+    await initializeDateFormatting('id_ID', null);
+  });
+
+  group('ImportantDatesUtil', () {
+    test('menghitung durasi pernikahan dalam tahun & bulan serta umur pasangan', () {
+      final ref = DateTime(2026, 12, 31);
+      expect(
+        ImportantDatesUtil.formatMarriageDuration(DateTime(2023, 7, 15), now: ref),
+        '3 thn 5 bln',
+      );
+      expect(
+        ImportantDatesUtil.formatMarriageDuration(DateTime(2026, 5, 1), now: ref),
+        '7 bulan',
+      );
+      expect(
+        ImportantDatesUtil.formatMarriageDuration(DateTime(2024, 12, 31), now: ref),
+        '2 tahun',
+      );
+      expect(
+        ImportantDatesUtil.formatAge(DateTime(1995, 8, 12), now: ref),
+        '31 tahun',
+      );
+      expect(
+        ImportantDatesUtil.formatAge(DateTime(1997, 12, 31), now: ref),
+        '29 tahun',
+      );
+    });
+  });
+
   for (final width in [320.0, 360.0]) {
-    testWidgets('SettingsPage (Salin Kode & Salin PIN) bebas overflow di ${width.toInt()}px', (tester) async {
+    testWidgets('SettingsPage (Tanggal Penting + Salin Kode & Salin PIN) bebas overflow di ${width.toInt()}px', (tester) async {
       final family = FamilyEntity(
         id: 'fam-1',
         name: 'Keluarga Gamila',
         inviteCode: 'HOMEY-8492',
         pin: '123456',
         createdAt: DateTime(2026, 12, 1),
+        weddingDate: DateTime(2023, 7, 15),
+        husbandBirthday: DateTime(1995, 8, 12),
+        wifeBirthday: DateTime(1997, 4, 20),
       );
       final profile = const UserProfileEntity(
         id: 'user-1',
@@ -129,6 +164,18 @@ void main() {
 
       expect(find.text('Salin Kode'), findsOneWidget);
       expect(find.text('Salin PIN'), findsOneWidget);
+      expect(
+        find.text(ImportantDatesUtil.formatMarriageDuration(family.weddingDate!)),
+        findsOneWidget,
+      );
+      expect(
+        find.text(ImportantDatesUtil.formatAge(family.husbandBirthday!)!),
+        findsOneWidget,
+      );
+      expect(
+        find.text(ImportantDatesUtil.formatAge(family.wifeBirthday!)!),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
 
       await cubit.close();

@@ -518,22 +518,31 @@ class _LoginPageState extends State<LoginPage> {
                     onPressed: () async {
                       final familyState = context.read<FamilyCubit>().state;
                       final sessionStorage = sl<SessionStorageService>();
-                      if (familyState is FamilyLoaded) {
+                      if (familyState is FamilyLoaded &&
+                          familyState.family != null) {
                         await sessionStorage.saveSession(
                           userId: familyState.profile.id,
                           role: familyState.profile.role,
                           fullName: familyState.profile.fullName,
                           familyId: familyState.family?.id,
                           familyName: familyState.family?.name,
+                          familyPin: familyState.family?.pin,
                         );
-                      } else {
-                        await sessionStorage.saveSession(
-                          userId: '6471baf6-3b32-4a9b-9ee2-6ada214e4eb2',
-                          role: 'suami',
-                          fullName: _nameController.text.trim().isEmpty ? 'Bariman' : _nameController.text.trim(),
-                        );
+                        if (context.mounted) context.go('/home');
+                        return;
                       }
-                      if (context.mounted) context.go('/home');
+
+                      if (sessionStorage.isLoggedIn() &&
+                          (sessionStorage.getFamilyId()?.isNotEmpty ?? false)) {
+                        if (context.mounted) context.go('/home');
+                        return;
+                      }
+
+                      setState(() => _selectedFamilyTab = 1);
+                      _showSnackBar(
+                        'Masukkan Kode Keluarga & PIN 6 digit di tab Gabung Pasangan.',
+                        isError: true,
+                      );
                     },
                     child: const Text(
                       'Sudah terhubung sebelumnya? Masuk ke Rumah',

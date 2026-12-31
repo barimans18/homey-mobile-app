@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_radii.dart';
@@ -11,6 +12,8 @@ import '../../../../core/di/injection_container.dart';
 import '../../../../core/presentation/widgets/custom_app_bar.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/services/session_storage_service.dart';
+import '../../../../core/utils/currency_format.dart';
+import '../../../../core/utils/important_dates_util.dart';
 import '../cubit/family_cubit.dart';
 import '../cubit/family_state.dart';
 import '../widgets/family_pairing_dialog.dart';
@@ -340,10 +343,10 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
                 const SizedBox(height: 12),
 
-                // 2. Section Tanggal Penting (Ringkas, Rapi & Elegan)
+                // 2. Section Tanggal Penting (Durasi Pernikahan & Umur Pasangan)
                 if (family != null) ...[
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: AppRadii.cardRadius,
@@ -358,15 +361,19 @@ class _SettingsPageState extends State<SettingsPage> {
                             const Expanded(
                               child: Row(
                                 children: [
-                                  Text('💍', style: TextStyle(fontSize: 14)),
-                                  SizedBox(width: 6),
+                                  Icon(
+                                    Icons.cake_outlined,
+                                    size: 18,
+                                    color: AppColors.terracottaDeep,
+                                  ),
+                                  SizedBox(width: 8),
                                   Flexible(
                                     child: Text(
                                       'Tanggal Penting',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
-                                        fontSize: 13,
+                                        fontSize: 14,
                                         fontWeight: FontWeight.w800,
                                         color: AppColors.textPrimary,
                                       ),
@@ -376,60 +383,87 @@ class _SettingsPageState extends State<SettingsPage> {
                               ),
                             ),
                             const SizedBox(width: 8),
-                            InkWell(
-                              borderRadius: BorderRadius.circular(8),
-                              onTap: () => EditImportantDatesBottomSheet.show(
+                            TextButton.icon(
+                              onPressed: () => EditImportantDatesBottomSheet.show(
                                 context,
                                 family: family,
                               ),
-                              child: const Padding(
-                                padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      Icons.edit_outlined,
-                                      size: 13,
-                                      color: AppColors.accentTerracotta,
-                                    ),
-                                    SizedBox(width: 4),
-                                    Text(
-                                      'Ubah',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w700,
-                                        color: AppColors.accentTerracotta,
-                                      ),
-                                    ),
-                                  ],
+                              icon: const Icon(
+                                Icons.edit_outlined,
+                                size: 15,
+                                color: AppColors.terracottaDeep,
+                              ),
+                              label: const Text(
+                                'Ubah',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.terracottaDeep,
+                                ),
+                              ),
+                              style: TextButton.styleFrom(
+                                minimumSize: const Size(44, 44),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 8,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
                                 ),
                               ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 8),
                         _buildDateLine(
-                          emoji: '💍',
+                          icon: Icons.favorite_rounded,
+                          iconColor: AppColors.terracottaDeep,
                           label: 'Hari Pernikahan',
                           value: family.weddingDate != null
-                              ? DateFormat('d MMMM yyyy', 'id_ID').format(family.weddingDate!)
+                              ? DateFormat('d MMMM yyyy', 'id_ID')
+                                  .format(family.weddingDate!)
                               : 'Belum diatur',
+                          badgeText: family.weddingDate != null
+                              ? ImportantDatesUtil.formatMarriageDuration(
+                                  family.weddingDate!,
+                                )
+                              : null,
+                          badgeBg: AppColors.kidsSurface,
+                          badgeFg: AppColors.kidsText,
                         ),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 8),
                         _buildDateLine(
-                          emoji: '👨',
+                          icon: Icons.person_outline_rounded,
+                          iconColor: AppColors.cashlessText,
                           label: 'Ulang Tahun Suami',
                           value: family.husbandBirthday != null
-                              ? DateFormat('d MMMM yyyy', 'id_ID').format(family.husbandBirthday!)
+                              ? DateFormat('d MMMM yyyy', 'id_ID')
+                                  .format(family.husbandBirthday!)
                               : 'Belum diatur',
+                          badgeText: family.husbandBirthday != null
+                              ? ImportantDatesUtil.formatAge(
+                                  family.husbandBirthday!,
+                                )
+                              : null,
+                          badgeBg: AppColors.cashlessSurface,
+                          badgeFg: AppColors.cashlessText,
                         ),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 8),
                         _buildDateLine(
-                          emoji: '👩',
+                          icon: Icons.person_2_outlined,
+                          iconColor: AppColors.cashText,
                           label: 'Ulang Tahun Istri',
                           value: family.wifeBirthday != null
-                              ? DateFormat('d MMMM yyyy', 'id_ID').format(family.wifeBirthday!)
+                              ? DateFormat('d MMMM yyyy', 'id_ID')
+                                  .format(family.wifeBirthday!)
                               : 'Belum diatur',
+                          badgeText: family.wifeBirthday != null
+                              ? ImportantDatesUtil.formatAge(
+                                  family.wifeBirthday!,
+                                )
+                              : null,
+                          badgeBg: AppColors.cashSurface,
+                          badgeFg: AppColors.cashText,
                         ),
                       ],
                     ),
@@ -1039,6 +1073,9 @@ class _SettingsPageState extends State<SettingsPage> {
             onPressed: () async {
               Navigator.pop(dialogCtx);
               await sl<SessionStorageService>().clearSession();
+              try {
+                await Supabase.instance.client.auth.signOut();
+              } catch (_) {}
               if (context.mounted) {
                 context.go(AppRouter.login);
               }
@@ -1096,44 +1133,87 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Widget _buildDateLine({
-    required String emoji,
+    required IconData icon,
+    required Color iconColor,
     required String label,
     required String value,
+    String? badgeText,
+    Color? badgeBg,
+    Color? badgeFg,
   }) {
     final isSet = value != 'Belum diatur';
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.border),
+      ),
       child: Row(
         children: [
-          Text(emoji, style: const TextStyle(fontSize: 13)),
-          const SizedBox(width: 8),
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Icon(icon, size: 17, color: iconColor),
+          ),
+          const SizedBox(width: 10),
           Expanded(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 12,
-                color: AppColors.textMuted,
-                fontWeight: FontWeight.w500,
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: AppColors.textMuted,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: isSet ? FontWeight.w800 : FontWeight.w600,
+                    color: isSet ? AppColors.textPrimary : AppColors.textMuted,
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(width: 8),
-          Flexible(
-            child: Text(
-              value,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.right,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: isSet ? FontWeight.w700 : FontWeight.w500,
-                color: isSet ? AppColors.textPrimary : AppColors.textMuted,
+          if (badgeText != null && badgeText.isNotEmpty) ...[
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+              decoration: BoxDecoration(
+                color: badgeBg ?? AppColors.kidsSurface,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                badgeText,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: HomeyFormatters.tabular(
+                  TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color: badgeFg ?? AppColors.kidsText,
+                  ),
+                ),
               ),
             ),
-          ),
+          ],
         ],
       ),
     );

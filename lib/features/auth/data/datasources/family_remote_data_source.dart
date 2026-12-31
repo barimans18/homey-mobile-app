@@ -110,17 +110,7 @@ class FamilyRemoteDataSourceImpl implements FamilyRemoteDataSource {
       }
     }
 
-    // 4. Fallback ke profil pertama yang ada di database
-    final res = await _client
-        .from('profiles')
-        .select()
-        .eq('id', fallbackUserId)
-        .maybeSingle();
-
-    if (res != null) {
-      return UserProfileModel.fromJson(res);
-    }
-
+    // Tidak ada sesi lokal maupun Supabase Auth aktif -> wajib kembali ke Login
     return null;
   }
 

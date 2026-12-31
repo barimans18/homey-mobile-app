@@ -33,7 +33,7 @@ class AppRouter {
         builder: (context, state) => MultiBlocProvider(
           providers: [
             BlocProvider(create: (context) => sl<RoleSelectionCubit>()),
-            BlocProvider(create: (context) => sl<FamilyCubit>()..loadFamilyData()),
+            BlocProvider(create: (context) => sl<FamilyCubit>()),
           ],
           child: const LoginPage(),
         ),
