@@ -45,12 +45,23 @@ class _SettingsPageState extends State<SettingsPage> {
           child: StatefulBuilder(
             builder: (innerCtx, setDialogState) {
               return AlertDialog(
-                shape: RoundedRectangleBorder(borderRadius: AppRadii.cardRadius),
+                shape: RoundedRectangleBorder(
+                  borderRadius: AppRadii.cardRadius,
+                ),
                 title: const Row(
                   children: [
-                    Icon(Icons.lock_reset_rounded, color: AppColors.accentTerracotta),
+                    Icon(
+                      Icons.lock_reset_rounded,
+                      color: AppColors.accentTerracotta,
+                    ),
                     SizedBox(width: 8),
-                    Text('Ubah PIN Keluarga', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                    Text(
+                      'Ubah PIN Keluarga',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 16,
+                      ),
+                    ),
                   ],
                 ),
                 content: Column(
@@ -59,7 +70,10 @@ class _SettingsPageState extends State<SettingsPage> {
                   children: [
                     const Text(
                       'Masukkan 6 digit angka PIN baru untuk keluarga Anda:',
-                      style: TextStyle(fontSize: 13, color: AppColors.textMuted),
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: AppColors.textMuted,
+                      ),
                     ),
                     const SizedBox(height: 12),
                     TextField(
@@ -76,10 +90,15 @@ class _SettingsPageState extends State<SettingsPage> {
                       decoration: InputDecoration(
                         hintText: '123456',
                         counterText: '',
-                        prefixIcon: const Icon(Icons.pin_outlined, color: AppColors.accentTerracotta),
+                        prefixIcon: const Icon(
+                          Icons.pin_outlined,
+                          color: AppColors.accentTerracotta,
+                        ),
                         suffixIcon: IconButton(
                           icon: Icon(
-                            obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                            obscure
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined,
                             color: AppColors.textMuted,
                           ),
                           onPressed: () {
@@ -99,7 +118,9 @@ class _SettingsPageState extends State<SettingsPage> {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.accentTerracotta,
                       foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
                     ),
                     onPressed: () {
                       final newPin = pinController.text.trim();
@@ -137,7 +158,8 @@ class _SettingsPageState extends State<SettingsPage> {
       body: BlocConsumer<FamilyCubit, FamilyState>(
         listener: (context, state) {
           if (state is FamilyLoaded && state.notificationMessage != null) {
-            final isSuccess = state.notificationMessage!.contains('berhasil') ||
+            final isSuccess =
+                state.notificationMessage!.contains('berhasil') ||
                 state.notificationMessage!.contains('Yeay');
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
@@ -145,7 +167,9 @@ class _SettingsPageState extends State<SettingsPage> {
                   state.notificationMessage!,
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
-                backgroundColor: isSuccess ? AppColors.accentGreen : AppColors.error,
+                backgroundColor: isSuccess
+                    ? AppColors.accentGreen
+                    : AppColors.error,
                 behavior: SnackBarBehavior.floating,
               ),
             );
@@ -154,7 +178,9 @@ class _SettingsPageState extends State<SettingsPage> {
         builder: (context, state) {
           if (state is FamilyLoading) {
             return const Center(
-              child: CircularProgressIndicator(color: AppColors.accentTerracotta),
+              child: CircularProgressIndicator(
+                color: AppColors.accentTerracotta,
+              ),
             );
           }
 
@@ -165,7 +191,11 @@ class _SettingsPageState extends State<SettingsPage> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.error_outline_rounded, size: 48, color: AppColors.error),
+                    const Icon(
+                      Icons.error_outline_rounded,
+                      size: 48,
+                      color: AppColors.error,
+                    ),
                     const SizedBox(height: 12),
                     Text(
                       state.message,
@@ -174,7 +204,8 @@ class _SettingsPageState extends State<SettingsPage> {
                     ),
                     const SizedBox(height: 16),
                     ElevatedButton(
-                      onPressed: () => context.read<FamilyCubit>().loadFamilyData(),
+                      onPressed: () =>
+                          context.read<FamilyCubit>().loadFamilyData(),
                       child: const Text('Coba Lagi'),
                     ),
                   ],
@@ -183,9 +214,7 @@ class _SettingsPageState extends State<SettingsPage> {
             );
           }
 
-          final loadedState = state is FamilyLoaded
-              ? state
-              : null;
+          final loadedState = state is FamilyLoaded ? state : null;
 
           final profile = loadedState?.profile;
           final family = loadedState?.family;
@@ -214,7 +243,10 @@ class _SettingsPageState extends State<SettingsPage> {
                       GestureDetector(
                         onTap: () {
                           if (profile != null) {
-                            ProfilePhotoViewDialog.show(context, profile: profile);
+                            ProfilePhotoViewDialog.show(
+                              context,
+                              profile: profile,
+                            );
                           }
                         },
                         child: Container(
@@ -222,18 +254,25 @@ class _SettingsPageState extends State<SettingsPage> {
                           height: 52,
                           decoration: BoxDecoration(
                             color: isHusband
-                                ? AppColors.accentTerracotta.withValues(alpha: 0.15)
+                                ? AppColors.accentTerracotta.withValues(
+                                    alpha: 0.15,
+                                  )
                                 : AppColors.accentGreen.withValues(alpha: 0.15),
                             shape: BoxShape.circle,
                             border: Border.all(
                               color: isHusband
-                                  ? AppColors.accentTerracotta.withValues(alpha: 0.4)
-                                  : AppColors.accentGreen.withValues(alpha: 0.4),
+                                  ? AppColors.accentTerracotta.withValues(
+                                      alpha: 0.4,
+                                    )
+                                  : AppColors.accentGreen.withValues(
+                                      alpha: 0.4,
+                                    ),
                               width: 1.5,
                             ),
                           ),
                           child: ClipOval(
-                            child: (profile?.avatarUrl != null &&
+                            child:
+                                (profile?.avatarUrl != null &&
                                     profile!.avatarUrl!.isNotEmpty)
                                 ? Image.network(
                                     profile.avatarUrl!,
@@ -285,8 +324,12 @@ class _SettingsPageState extends State<SettingsPage> {
                                   ),
                                   decoration: BoxDecoration(
                                     color: isHusband
-                                        ? AppColors.accentTerracotta.withValues(alpha: 0.12)
-                                        : AppColors.accentGreen.withValues(alpha: 0.12),
+                                        ? AppColors.accentTerracotta.withValues(
+                                            alpha: 0.12,
+                                          )
+                                        : AppColors.accentGreen.withValues(
+                                            alpha: 0.12,
+                                          ),
                                     borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: Text(
@@ -320,22 +363,33 @@ class _SettingsPageState extends State<SettingsPage> {
                         style: OutlinedButton.styleFrom(
                           foregroundColor: AppColors.accentTerracotta,
                           side: BorderSide(
-                            color: AppColors.accentTerracotta.withValues(alpha: 0.4),
+                            color: AppColors.accentTerracotta.withValues(
+                              alpha: 0.4,
+                            ),
                           ),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
                           visualDensity: VisualDensity.compact,
                         ),
                         onPressed: () {
                           if (profile != null) {
-                            EditProfileBottomSheet.show(context, profile: profile);
+                            EditProfileBottomSheet.show(
+                              context,
+                              profile: profile,
+                            );
                           }
                         },
                         child: const Text(
                           'Edit Profil',
-                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                     ],
@@ -384,10 +438,11 @@ class _SettingsPageState extends State<SettingsPage> {
                             ),
                             const SizedBox(width: 8),
                             TextButton.icon(
-                              onPressed: () => EditImportantDatesBottomSheet.show(
-                                context,
-                                family: family,
-                              ),
+                              onPressed: () =>
+                                  EditImportantDatesBottomSheet.show(
+                                    context,
+                                    family: family,
+                                  ),
                               icon: const Icon(
                                 Icons.edit_outlined,
                                 size: 15,
@@ -420,8 +475,10 @@ class _SettingsPageState extends State<SettingsPage> {
                           iconColor: AppColors.terracottaDeep,
                           label: 'Hari Pernikahan',
                           value: family.weddingDate != null
-                              ? DateFormat('d MMMM yyyy', 'id_ID')
-                                  .format(family.weddingDate!)
+                              ? DateFormat(
+                                  'd MMMM yyyy',
+                                  'id_ID',
+                                ).format(family.weddingDate!)
                               : 'Belum diatur',
                           badgeText: family.weddingDate != null
                               ? ImportantDatesUtil.formatMarriageDuration(
@@ -437,8 +494,10 @@ class _SettingsPageState extends State<SettingsPage> {
                           iconColor: AppColors.cashlessText,
                           label: 'Ulang Tahun Suami',
                           value: family.husbandBirthday != null
-                              ? DateFormat('d MMMM yyyy', 'id_ID')
-                                  .format(family.husbandBirthday!)
+                              ? DateFormat(
+                                  'd MMMM yyyy',
+                                  'id_ID',
+                                ).format(family.husbandBirthday!)
                               : 'Belum diatur',
                           badgeText: family.husbandBirthday != null
                               ? ImportantDatesUtil.formatAge(
@@ -454,8 +513,10 @@ class _SettingsPageState extends State<SettingsPage> {
                           iconColor: AppColors.cashText,
                           label: 'Ulang Tahun Istri',
                           value: family.wifeBirthday != null
-                              ? DateFormat('d MMMM yyyy', 'id_ID')
-                                  .format(family.wifeBirthday!)
+                              ? DateFormat(
+                                  'd MMMM yyyy',
+                                  'id_ID',
+                                ).format(family.wifeBirthday!)
                               : 'Belum diatur',
                           badgeText: family.wifeBirthday != null
                               ? ImportantDatesUtil.formatAge(
@@ -475,9 +536,9 @@ class _SettingsPageState extends State<SettingsPage> {
                 Text(
                   'Keluarga & Sinkronisasi Pasangan',
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: AppColors.textPrimary,
-                        fontWeight: FontWeight.w800,
-                      ),
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
                 const SizedBox(height: 12),
 
@@ -498,7 +559,9 @@ class _SettingsPageState extends State<SettingsPage> {
                             Container(
                               padding: const EdgeInsets.all(8),
                               decoration: BoxDecoration(
-                                color: AppColors.accentGreen.withValues(alpha: 0.15),
+                                color: AppColors.accentGreen.withValues(
+                                  alpha: 0.15,
+                                ),
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: const Icon(
@@ -524,7 +587,9 @@ class _SettingsPageState extends State<SettingsPage> {
                                 vertical: 4,
                               ),
                               decoration: BoxDecoration(
-                                color: AppColors.accentGreen.withValues(alpha: 0.15),
+                                color: AppColors.accentGreen.withValues(
+                                  alpha: 0.15,
+                                ),
                                 borderRadius: BorderRadius.circular(20),
                               ),
                               child: const Text(
@@ -590,7 +655,9 @@ class _SettingsPageState extends State<SettingsPage> {
                                   foregroundColor: AppColors.textPrimary,
                                   elevation: 0,
                                   minimumSize: const Size(44, 44),
-                                  side: const BorderSide(color: AppColors.border),
+                                  side: const BorderSide(
+                                    color: AppColors.border,
+                                  ),
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 12,
                                     vertical: 8,
@@ -615,7 +682,9 @@ class _SettingsPageState extends State<SettingsPage> {
                                   );
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     const SnackBar(
-                                      content: Text('Kode Keluarga berhasil disalin!'),
+                                      content: Text(
+                                        'Kode Keluarga berhasil disalin!',
+                                      ),
                                       backgroundColor: AppColors.accentGreen,
                                       behavior: SnackBarBehavior.floating,
                                       duration: Duration(seconds: 2),
@@ -711,8 +780,10 @@ class _SettingsPageState extends State<SettingsPage> {
                                       color: AppColors.accentTerracotta,
                                     ),
                                     tooltip: 'Ubah PIN',
-                                    onPressed: () =>
-                                        _showChangePinDialog(context, family.pin),
+                                    onPressed: () => _showChangePinDialog(
+                                      context,
+                                      family.pin,
+                                    ),
                                   ),
                                   ElevatedButton.icon(
                                     style: ElevatedButton.styleFrom(
@@ -735,7 +806,10 @@ class _SettingsPageState extends State<SettingsPage> {
                                         fontWeight: FontWeight.w700,
                                       ),
                                     ),
-                                    icon: const Icon(Icons.copy_rounded, size: 15),
+                                    icon: const Icon(
+                                      Icons.copy_rounded,
+                                      size: 15,
+                                    ),
                                     label: const Text(
                                       'Salin PIN',
                                       maxLines: 1,
@@ -745,12 +819,15 @@ class _SettingsPageState extends State<SettingsPage> {
                                       Clipboard.setData(
                                         ClipboardData(text: family.pin),
                                       );
-                                      ScaffoldMessenger.of(context).showSnackBar(
+                                      ScaffoldMessenger.of(
+                                        context,
+                                      ).showSnackBar(
                                         const SnackBar(
                                           content: Text(
                                             'PIN Keluarga berhasil disalin!',
                                           ),
-                                          backgroundColor: AppColors.accentGreen,
+                                          backgroundColor:
+                                              AppColors.accentGreen,
                                           behavior: SnackBarBehavior.floating,
                                           duration: Duration(seconds: 2),
                                         ),
@@ -788,9 +865,14 @@ class _SettingsPageState extends State<SettingsPage> {
                               ),
                             ),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
                               decoration: BoxDecoration(
-                                color: AppColors.accentTerracotta.withValues(alpha: 0.12),
+                                color: AppColors.accentTerracotta.withValues(
+                                  alpha: 0.12,
+                                ),
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: Text(
@@ -808,81 +890,104 @@ class _SettingsPageState extends State<SettingsPage> {
                         if (members.isEmpty)
                           const Text(
                             'Belum ada data anggota lain.',
-                            style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textMuted,
+                            ),
                           )
                         else
-                          ...members.map(
-                            (m) {
-                              final isCurrent = (profile != null && m.id == profile.id) ||
-                                  (profile != null &&
-                                      m.role.toLowerCase() == profile.role.toLowerCase());
+                          ...members.map((m) {
+                            final isCurrent =
+                                (profile != null && m.id == profile.id) ||
+                                (profile != null &&
+                                    m.role.toLowerCase() ==
+                                        profile.role.toLowerCase());
 
-                              return Container(
-                                margin: const EdgeInsets.only(bottom: 8),
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                                decoration: BoxDecoration(
+                            return Container(
+                              margin: const EdgeInsets.only(bottom: 8),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isCurrent
+                                    ? AppColors.surface
+                                    : Colors.white,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
                                   color: isCurrent
-                                      ? AppColors.surface
-                                      : Colors.white,
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(
-                                    color: isCurrent
-                                        ? AppColors.accentTerracotta.withValues(alpha: 0.4)
-                                        : AppColors.border,
+                                      ? AppColors.accentTerracotta.withValues(
+                                          alpha: 0.4,
+                                        )
+                                      : AppColors.border,
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  Text(
+                                    m.role.toLowerCase() == 'suami'
+                                        ? '👨'
+                                        : '👩',
+                                    style: const TextStyle(fontSize: 18),
                                   ),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Text(
-                                      m.role.toLowerCase() == 'suami' ? '👨' : '👩',
-                                      style: const TextStyle(fontSize: 18),
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            m.fullName ?? (m.role.toLowerCase() == 'suami' ? 'Suami' : 'Istri'),
-                                            style: const TextStyle(
-                                              fontSize: 13,
-                                              fontWeight: FontWeight.w700,
-                                              color: AppColors.textPrimary,
-                                            ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          m.fullName ??
+                                              (m.role.toLowerCase() == 'suami'
+                                                  ? 'Suami'
+                                                  : 'Istri'),
+                                          style: const TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w700,
+                                            color: AppColors.textPrimary,
                                           ),
-                                          Text(
-                                            m.role.toLowerCase() == 'suami' ? 'Suami' : 'Istri',
-                                            style: const TextStyle(
-                                              fontSize: 11,
-                                              color: AppColors.textMuted,
-                                              fontWeight: FontWeight.w500,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                      decoration: BoxDecoration(
-                                        color: isCurrent
-                                            ? AppColors.accentTerracotta
-                                            : AppColors.accentGreen.withValues(alpha: 0.15),
-                                        borderRadius: BorderRadius.circular(20),
-                                      ),
-                                      child: Text(
-                                        isCurrent ? 'Anda' : 'Pasangan',
-                                        style: TextStyle(
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.w700,
-                                          color: isCurrent ? Colors.white : AppColors.accentGreen,
                                         ),
+                                        Text(
+                                          m.role.toLowerCase() == 'suami'
+                                              ? 'Suami'
+                                              : 'Istri',
+                                          style: const TextStyle(
+                                            fontSize: 11,
+                                            color: AppColors.textMuted,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 3,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: isCurrent
+                                          ? AppColors.accentTerracotta
+                                          : AppColors.accentGreen.withValues(
+                                              alpha: 0.15,
+                                            ),
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                    child: Text(
+                                      isCurrent ? 'Anda' : 'Pasangan',
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w700,
+                                        color: isCurrent
+                                            ? Colors.white
+                                            : AppColors.accentGreen,
                                       ),
                                     ),
-                                  ],
-                                ),
-                              );
-                            },
-                          ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }),
                         const SizedBox(height: 16),
 
                         // Tombol Ganti / Input Kode Keluarga Lain
@@ -918,7 +1023,9 @@ class _SettingsPageState extends State<SettingsPage> {
                             Container(
                               padding: const EdgeInsets.all(10),
                               decoration: BoxDecoration(
-                                color: AppColors.accentYellow.withValues(alpha: 0.2),
+                                color: AppColors.accentYellow.withValues(
+                                  alpha: 0.2,
+                                ),
                                 shape: BoxShape.circle,
                               ),
                               child: const Icon(
@@ -983,9 +1090,9 @@ class _SettingsPageState extends State<SettingsPage> {
                 Text(
                   'Koneksi Cloud & Keamanan',
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: AppColors.textPrimary,
-                        fontWeight: FontWeight.w800,
-                      ),
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
                 const SizedBox(height: 12),
 
@@ -1002,7 +1109,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         icon: Icons.cloud_done_rounded,
                         color: AppColors.accentGreen,
                         title: 'Database Supabase',
-                        subtitle: 'cyjsjvhubmwhoewkvrez (Aktif)',
+                        subtitle: '************ (Aktif)',
                       ),
                       const Divider(color: AppColors.border, height: 20),
                       _buildInfoRow(
@@ -1036,10 +1143,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   icon: const Icon(Icons.logout_rounded, size: 18),
                   label: const Text(
                     'Keluar dari Akun',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
                   ),
                   onPressed: () => _showLogoutDialog(context),
                 ),
